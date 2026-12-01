@@ -1,0 +1,17 @@
+.git
+.env
+.env.*
+!.env.example
+venv/
+env/
+runs/
+results/
+poster/
+docs/
+eval/
+baselines/
+tests/
+scripts/
+**/__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,139 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Agentic Cloud Migration Planner - one EC2 instance (Docker: FastAPI web app + Neo4j/GDS) behind a CloudFront
+  HTTPS distribution. Bedrock is called through the instance role (no keys on the server); secrets come from
+  SSM Parameter Store; the origin only accepts CloudFront traffic carrying a secret header.
+
+Parameters:
+  BundleBucket: {Type: String, Description: S3 bucket holding the code bundle and setup script}
+  BundleKey: {Type: String, Description: S3 key of the code bundle (tar.gz)}
+  OriginSecret: {Type: String, NoEcho: true, MinLength: 16, Description: Value of the X-Origin-Verify header}
+  CloudFrontPrefixList: {Type: String, Description: Managed prefix list id of com.amazonaws.global.cloudfront.origin-facing}
+  VpcId: {Type: "AWS::EC2::VPC::Id"}
+  SubnetId: {Type: "AWS::EC2::Subnet::Id", Description: Public subnet with auto-assigned public IPs}
+  InstanceType: {Type: String, Default: t3.medium}
+  ParamPrefix: {Type: String, Default: /migration-planner}
+  CachePolicyId: {Type: String, Description: Managed-CachingDisabled}
+  OriginRequestPolicyId: {Type: String, Description: Managed-AllViewerExceptHostHeader}
+  ResponseHeadersPolicyId: {Type: String, Description: Managed-SecurityHeadersPolicy}
+  LatestAmi:
+    Type: "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>"
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Conditions:
+  IsUsEast1: !Equals [!Ref "AWS::Region", us-east-1]
+
+Resources:
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: ec2.amazonaws.com}, Action: "sts:AssumeRole"}]
+      ManagedPolicyArns: ["arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"]   # Session Manager, no SSH
+      Policies:
+        - PolicyName: planner-runtime
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/*"
+                  - !Sub "arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*"
+              - Effect: Allow
+                Action: "s3:GetObject"
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${BundleBucket}/*"
+              - Effect: Allow
+                Action: ["ssm:GetParameter", "ssm:GetParameters"]
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ParamPrefix}/*"
+      Tags: [{Key: Project, Value: migration-planner}]
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: {Roles: [!Ref InstanceRole]}
+
+  OriginSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Migration planner origin - HTTP from CloudFront edge locations only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, SourcePrefixListId: !Ref CloudFrontPrefixList,
+           Description: CloudFront origin-facing}
+      Tags: [{Key: Project, Value: migration-planner}, {Key: Name, Value: migration-planner-origin}]
+
+  LaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        MetadataOptions: {HttpEndpoint: enabled, HttpTokens: required, HttpPutResponseHopLimit: 2}  # IMDSv2; 2 hops for containers
+
+  Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmi
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref InstanceProfile
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds: [!GetAtt OriginSecurityGroup.GroupId]
+      LaunchTemplate: {LaunchTemplateId: !Ref LaunchTemplate, Version: !GetAtt LaunchTemplate.LatestVersionNumber}
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: {VolumeSize: 30, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true}
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          mkdir -p /opt/planner
+          aws s3 cp --region ${AWS::Region} s3://${BundleBucket}/deploy/server_setup.sh /opt/planner/server_setup.sh
+          bash /opt/planner/server_setup.sh ${BundleBucket} ${BundleKey} ${ParamPrefix} ${AWS::Region} > /var/log/planner-setup.log 2>&1
+      Tags: [{Key: Name, Value: migration-planner}, {Key: Project, Value: migration-planner}]
+
+  ElasticIp:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref Instance
+      Tags: [{Key: Project, Value: migration-planner}]
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Agentic Cloud Migration Planner
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        IPV6Enabled: true
+        Origins:
+          - Id: planner-origin
+            DomainName: !If
+              - IsUsEast1
+              - !Join ["", ["ec2-", !Join ["-", !Split [".", !Ref ElasticIp]], ".compute-1.amazonaws.com"]]
+              - !Join ["", ["ec2-", !Join ["-", !Split [".", !Ref ElasticIp]], ".", !Ref "AWS::Region", ".compute.amazonaws.com"]]
+            CustomOriginConfig:
+              HTTPPort: 80
+              OriginProtocolPolicy: http-only
+              OriginReadTimeout: 60
+              OriginKeepaliveTimeout: 5
+            OriginCustomHeaders:
+              - {HeaderName: X-Origin-Verify, HeaderValue: !Ref OriginSecret}
+        DefaultCacheBehavior:
+          TargetOriginId: planner-origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: !Ref CachePolicyId                  # no caching: every response is dynamic
+          OriginRequestPolicyId: !Ref OriginRequestPolicyId  # forward headers, cookies, query strings
+          ResponseHeadersPolicyId: !Ref ResponseHeadersPolicyId  # HSTS and other security headers
+      Tags: [{Key: Project, Value: migration-planner}]
+
+Outputs:
+  Url:
+    Description: Public HTTPS URL of the web app
+    Value: !Sub "https://${Distribution.DomainName}"
+  DistributionId: {Value: !Ref Distribution}
+  InstanceId: {Value: !Ref Instance}
+  OriginIp: {Value: !Ref ElasticIp}

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from p1 import config
 from p1.agents import constraint_agent, qa_agent, repair_agent, review_agent, risk_explainer, wave_explainer
 from p1.core.graphdb import GraphStore, neo4j_lock
+from p1.llm import describe, resolve
 
 PLAN_COLUMNS = [
     "Server_ID", "Hostname", "App_Name", "OS_Version", "Business_Tags", "Allocated_vCPU", "Allocated_RAM_GB",
@@ -61,7 +61,7 @@ def plan_frame(servers: list[dict]) -> pd.DataFrame:
 
 
 def _write(path: Path, obj) -> str:
-    path.write_text(json.dumps(obj, indent=2, default=str))
+    path.write_text(json.dumps(obj, indent=2, default=str), encoding="utf-8")
     return str(path)
 
 
@@ -124,7 +124,7 @@ def export_run(sup, state: dict) -> dict:
     files["review_log"] = _write(out / "review_log.json", {"items": state.get("review_items", []),
                                                            "decisions": state.get("review_decisions", [])})
     files["repair_log"] = _write(out / "repair_log.json", state.get("repair_log", []))
-    (out / "explanations.md").write_text(_markdown(state, sup))
+    (out / "explanations.md").write_text(_markdown(state, sup), encoding="utf-8")
     files["explanations_md"] = str(out / "explanations.md")
     files["trace"] = str(out / "trace.jsonl")
 
@@ -143,7 +143,8 @@ def export_run(sup, state: dict) -> dict:
         "duration_sec": round(time.time() - sup.started, 1),
         "config": sup.cfg.model_dump(),
         "options": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(sup.opt).items()},
-        "model": (sup.opt.model or config.AGENT_MODEL) if sup.opt.use_llm else None,
+        "model": describe(sup.opt.model) if sup.opt.use_llm else None,
+        "llm_provider": resolve(sup.opt.model)[0] if sup.opt.use_llm else None,
         "prompt_versions": PROMPT_VERSIONS if sup.opt.use_llm else {},
         "catalog_version": state["finops"]["catalog_version"],
         "lifecycle_version": state["risk_summary"]["lifecycle_version"],

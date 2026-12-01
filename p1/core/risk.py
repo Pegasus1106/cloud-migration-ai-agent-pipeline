@@ -36,7 +36,7 @@ LEVEL_RANK = {"Low": 0, "Medium": 1, "High": 2}
 
 @lru_cache(maxsize=4)
 def load_lifecycle(path: str = str(config.OS_LIFECYCLE_PATH)) -> dict:
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def match_os(os_version: str, lifecycle: dict) -> dict | None:

@@ -4,6 +4,8 @@ Examples:
   python run_p1.py --dataset data/sample.csv --request "Keep waves under 3 TB and move CRM early" --yes
   python run_p1.py --dataset data/synthetic_83.csv --interactive          # chat + human review in the terminal
   python run_p1.py --dataset data/sample.csv --no-llm --yes               # rule-only mode (ablation)
+  python run_p1.py --dataset data/sample.csv --provider gemini --yes      # Gemini / openai / bedrock / asu
+  python run_p1.py --check-llm --provider bedrock --model us.amazon.nova-pro-v1:0   # test keys + model
 
 Exit codes: 0 = plan passed validation (ready for approval), 2 = blocked or
 rejected (violations remain or reviewer rejected), 1 = error.
@@ -15,7 +17,8 @@ import sys
 
 from p1 import config
 from p1.core.data import load_and_normalize
-from p1.llm import llm_available
+from p1 import llm as llm_mod
+from p1.llm import llm_available, unavailable_reason
 from p1.state import RunConfig
 from p1.supervisor import RunOptions, Supervisor
 from p1.tracing import Tracer
@@ -29,12 +32,20 @@ def _ask(prompt: str) -> str:
 
 
 def build_config(args, df) -> RunConfig:
-    if args.request:
-        if not llm_available():
-            sys.exit(f"--request needs the LLM: set {config.LLM_API_KEY_ENV} in .env (or use flags with --no-llm).")
+    if args.request and args.no_llm:
+        print("Rule-only mode: the Constraint Agent needs an LLM, so --request is ignored and the flags are used "
+              "(--max-gb, --target, --pilot).")
+    if args.request and not args.no_llm:
+        if not llm_available(args.model):
+            sys.exit(f"--request needs the LLM. {unavailable_reason(args.model)}")
         from p1.agents.constraint_agent import ConstraintAgent
         agent = ConstraintAgent(df, Tracer("constraint-cli"), args.model)
-        turn = agent.send(args.request)
+        try:
+            turn = agent.send(args.request)
+        except Exception as exc:  # noqa: BLE001 - provider outage must not kill the run
+            print(f"Constraint Agent unavailable ({type(exc).__name__}: {str(exc)[:160]}); using the flags instead.")
+            args.request = None
+            return build_config(args, df)
         while turn["status"] != "proposed":
             print(f"\nConstraint Agent: {turn['reply']}")
             if not sys.stdin.isatty() or args.yes:
@@ -78,9 +89,21 @@ def review_in_terminal(items: list[dict]) -> dict:
     return decisions
 
 
+def check_llm(model: str) -> int:
+    print(f"Checking {model} ...")
+    res = llm_mod.check_connection(model)
+    for st in res["steps"]:
+        print(f"  [{'PASS' if st['ok'] else 'FAIL'}] {st['step']:<18} {st['latency_ms']:>6} ms  {st['detail']}")
+    print("Ready for the agents." if res["ok"] else "Not ready: fix the failing step (keys, model id, region, access).")
+    return 0 if res["ok"] else 1
+
+
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles/pipes default to cp1252
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--dataset", required=True, help="Discovery CSV")
+    p.add_argument("--dataset", help="Discovery CSV (required unless --check-llm)")
     p.add_argument("--request", help="Free-text planning request for the Constraint Agent")
     p.add_argument("--max-gb", type=float, default=config.DEFAULT_MAX_TRANSFER_GB, help="Wave limit (no --request)")
     p.add_argument("--target", default="AWS", choices=["AWS", "AZURE"])
@@ -92,10 +115,30 @@ def main() -> int:
     p.add_argument("--strict-waves", action="store_true", help="Prototype packing: no same-wave dependencies")
     p.add_argument("--no-neo4j", action="store_true", help="Use the networkx graph fallback")
     p.add_argument("--no-explain", action="store_true", help="Skip LLM explanations")
-    p.add_argument("--model", default=None, help=f"Agent model (default {config.AGENT_MODEL})")
+    p.add_argument("--provider", choices=list(llm_mod.PROVIDERS), default=None,
+                   help=f"LLM provider (default {llm_mod.default_provider()}, from P1_LLM_PROVIDER)")
+    p.add_argument("--model", default=None,
+                   help="Model id for the provider, or a full spec like gemini:gemini-2.5-flash "
+                        f"(default {llm_mod.describe()})")
+    p.add_argument("--check-llm", action="store_true",
+                   help="Only test the provider credentials + chat, tool calling and structured output, then exit")
     p.add_argument("--run-id")
     p.add_argument("--out-dir")
     args = p.parse_args()
+    try:
+        args.model = llm_mod.spec(args.provider, args.model)
+    except ValueError as exc:
+        p.error(str(exc))
+    if args.check_llm:
+        return check_llm(args.model)
+    if not args.dataset:
+        p.error("--dataset is required")
+    if not args.no_llm and not llm_available(args.model):
+        print(f"LLM not configured ({unavailable_reason(args.model)})")
+        print("Falling back to rule-only mode (--no-llm).")
+        args.no_llm = True
+    elif not args.no_llm:
+        print(f"LLM: {args.model}")
 
     df, _, quality = load_and_normalize(args.dataset)
     print(f"Loaded {quality['servers_after_dedup']} servers, {quality['edge_count']} dependencies from {args.dataset}")

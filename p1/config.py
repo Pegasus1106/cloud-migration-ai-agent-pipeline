@@ -23,10 +23,20 @@ NEO4J_USER = os.environ.get("P1_NEO4J_USER", "neo4j")
 # Local-only development default that matches compose.yml; override in .env.
 NEO4J_PASSWORD = os.environ.get("P1_NEO4J_PASSWORD", "password123")
 
-LLM_BASE_URL = os.environ.get("P1_LLM_BASE_URL", "https://openai.rc.asu.edu/v1")
-LLM_API_KEY_ENV = "ASU_RC_API_KEY"
-# Same model as the stakeholder baseline (B0) so comparisons are fair.
-AGENT_MODEL = os.environ.get("P1_AGENT_MODEL", "qwen3-coder-30b-a3b-instruct")
+# ---- LLM provider (see p1/llm.py): asu | openai | gemini | bedrock -------------------------
+LLM_PROVIDER = os.environ.get("P1_LLM_PROVIDER", "asu").strip().lower() or "asu"
+ASU_BASE_URL = "https://openai.rc.asu.edu/v1"
+LLM_BASE_URL = os.environ.get("P1_LLM_BASE_URL", ASU_BASE_URL)
+LLM_API_KEY_ENV = "ASU_RC_API_KEY"  # kept for back-compat; each provider lists its own keys in p1/llm.py
+# Default model per provider. ASU uses the stakeholder baseline's model (B0) so comparisons are fair.
+DEFAULT_MODELS = {
+    "asu": "qwen3-coder-30b-a3b-instruct",
+    "openai": os.environ.get("P1_OPENAI_MODEL", "gpt-4.1-mini"),
+    "gemini": os.environ.get("P1_GEMINI_MODEL", "gemini-2.5-flash"),
+    "bedrock": os.environ.get("P1_BEDROCK_MODEL", "us.amazon.nova-pro-v1:0"),
+}
+AGENT_MODEL_OVERRIDE = os.environ.get("P1_AGENT_MODEL", "").strip()
+AGENT_MODEL = AGENT_MODEL_OVERRIDE or DEFAULT_MODELS.get(LLM_PROVIDER, DEFAULT_MODELS["asu"])
 # A different model family generates synthetic benchmark text, so the
 # system under test never writes its own test questions.
 DATA_GEN_MODEL = os.environ.get("P1_DATA_MODEL", "gpt-oss-120b")
@@ -34,6 +44,7 @@ DATA_GEN_MODEL = os.environ.get("P1_DATA_MODEL", "gpt-oss-120b")
 # blocked a run for 6+ minutes; no legitimate agent answer here needs more than a few thousand tokens.
 LLM_TIMEOUT_SEC = float(os.environ.get("P1_LLM_TIMEOUT", "60"))
 LLM_MAX_TOKENS = int(os.environ.get("P1_LLM_MAX_TOKENS", "6000"))
+LLM_MAX_RETRIES = int(os.environ.get("P1_LLM_MAX_RETRIES", "2"))
 
 DEFAULT_MAX_TRANSFER_GB = 3000.0
 REPAIR_MAX_ROUNDS = 3

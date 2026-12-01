@@ -10,7 +10,7 @@ Changes from the prototype:
 - A file lock serializes runs that share one Neo4j instance.
 """
 
-import fcntl
+import os
 import threading
 from collections import defaultdict
 from contextlib import contextmanager
@@ -40,6 +40,25 @@ Relationship (:Server)-[:COMMUNICATES_WITH {port, bandwidth}]->(:Server)
 
 _LOCAL = threading.local()
 
+if os.name == "nt":  # Windows: fcntl does not exist; lock the first byte with msvcrt instead.
+    import msvcrt
+
+    def _lock_file(fh) -> None:
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)  # retries for ~10 s, then raises
+
+    def _unlock_file(fh) -> None:
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+else:
+    import fcntl
+
+    def _lock_file(fh) -> None:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+
+    def _unlock_file(fh) -> None:
+        fcntl.flock(fh, fcntl.LOCK_UN)
+
 
 @contextmanager
 def neo4j_lock():
@@ -54,14 +73,14 @@ def neo4j_lock():
             _LOCAL.depth -= 1
         return
     config.RUNS_DIR.mkdir(parents=True, exist_ok=True)
-    with open(config.RUNS_DIR / ".neo4j.lock", "w") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
+    with open(config.RUNS_DIR / ".neo4j.lock", "a+", encoding="utf-8") as fh:
+        _lock_file(fh)
         _LOCAL.depth = 1
         try:
             yield
         finally:
             _LOCAL.depth = 0
-            fcntl.flock(fh, fcntl.LOCK_UN)
+            _unlock_file(fh)
 
 
 class GraphStore:

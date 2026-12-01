@@ -8,6 +8,7 @@ the dependency graph, ask questions about the plan, and audit every agent action
 """
 
 import json
+import os
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -20,7 +21,9 @@ from p1 import config
 from p1.core.data import load_and_normalize
 from p1.core.graphdb import GraphStore, neo4j_lock
 from p1.export import load_plan_into_neo4j
-from p1.llm import llm_available
+from p1 import llm as llm_mod
+from p1.core.sqlstore import SQLPlanStore
+from p1.llm import PROVIDERS, llm_available
 from p1.state import RunConfig
 from p1.supervisor import NODE_LABELS, RunOptions, Supervisor
 from p1.tracing import Tracer
@@ -35,15 +38,49 @@ DATASETS = {
     "D3 · Benchmark 100": config.DATA_DIR / "benchmark" / "D3_100.csv",
     "D3 · Benchmark 500": config.DATA_DIR / "benchmark" / "D3_500.csv",
 }
-MODELS = [config.AGENT_MODEL, "qwen3-235b-a22b", "gpt-oss-120b"]
+CUSTOM = "Custom model id…"
 
 st.set_page_config(page_title="Cloud Migration Planner", page_icon="☁️", layout="wide")
 ss = st.session_state
 
 
 def reset_run_state() -> None:
-    for k in ("agent", "chat", "proposed", "confirmed", "sup", "events", "warnings", "qa", "approved"):
+    for k in ("agent", "agent_model", "chat", "proposed", "confirmed", "sup", "events", "warnings", "qa", "approved"):
         ss.pop(k, None)
+
+
+def provider_sidebar() -> str:
+    """Provider + model picker and per-session credentials. Returns the model spec "provider:model"."""
+    st.subheader("LLM provider")
+    keys = list(PROVIDERS)
+    prov = st.selectbox("Provider", keys, index=keys.index(llm_mod.default_provider()),
+                        format_func=lambda k: PROVIDERS[k].label, key="llm_provider")
+    info = PROVIDERS[prov]
+    default = llm_mod.default_model(prov)
+    options = list(dict.fromkeys([default, *info.models])) + [CUSTOM]
+    pick = st.selectbox("Model", options, key=f"llm_model_{prov}")
+    name = st.text_input("Model id", key=f"llm_custom_{prov}", placeholder=default).strip() if pick == CUSTOM else pick
+    name = name or default
+    creds: dict[str, str] = {}
+    with st.expander("Credentials", expanded=not llm_available(f"{prov}:{name}")):
+        st.caption("Values typed here live only in this browser session's memory: never written to disk, "
+                   "logs, or run files. Leave a field empty to use the value from `.env`.")
+        for f in info.fields:
+            in_env = any(os.environ.get(n) for n in (f.env, *f.alt_env))
+            val = st.text_input(f.label, key=f"cred_{f.env}", type="password" if f.secret else "default",
+                                placeholder="set in .env" if in_env else ("required" if f.required else "optional"),
+                                help=f"{f.help}  (env: {f.env})".strip())
+            if val.strip():
+                creds[f.env] = val.strip()
+        llm_mod.set_session_credentials(creds)
+        if st.button("Test connection", width="stretch"):
+            with st.spinner("Checking chat, tool calling and structured output…"):
+                ss["llm_check"] = llm_mod.check_connection(f"{prov}:{name}")
+        chk = ss.get("llm_check")
+        if chk and chk["model"] == llm_mod.describe(f"{prov}:{name}"):
+            for stp in chk["steps"]:
+                st.caption(f"{'✅' if stp['ok'] else '❌'} {stp['step']} · {stp['latency_ms']} ms · {stp['detail']}")
+    return llm_mod.spec(prov, name)
 
 
 @st.cache_data(show_spinner=False)
@@ -66,12 +103,14 @@ with st.sidebar:
         dataset_path = tmp
     else:
         dataset_path = DATASETS[choice]
-    model = st.selectbox("Agent model (ASU Voyager)", MODELS, help="Default matches the stakeholder baseline")
-    use_llm = st.toggle("Use LLM agents", value=llm_available(), disabled=not llm_available(),
+    model = provider_sidebar()
+    llm_ready = llm_available(model)
+    use_llm = st.toggle("Use LLM agents", value=llm_ready, disabled=not llm_ready,
                         help="Off = every agent uses its deterministic fallback (ablation).")
-    st.caption(("🟢 " if llm_available() else "🔴 ") + f"LLM key ({config.LLM_API_KEY_ENV})")
+    st.caption(("🟢 " if llm_ready else "🔴 ") + f"LLM: `{model}`"
+               + ("" if llm_ready else " (no credentials, so rule-only mode)"))
     st.caption(("🟢 " if neo4j_ok() else "🟠 ") + f"Neo4j at {config.NEO4J_URL}"
-               + ("" if neo4j_ok() else " — networkx fallback will be used"))
+               + ("" if neo4j_ok() else ": networkx graph + SQLite Q&A fallback"))
     if st.button("Start over", width="stretch"):
         reset_run_state()
         st.rerun()
@@ -108,9 +147,9 @@ with tabs[0]:
         if use_llm:
             prompt = st.chat_input("Describe your migration constraints…")
             if prompt:
-                if "agent" not in ss:
+                if "agent" not in ss or ss.get("agent_model") != model:  # provider/model changed: new agent
                     from p1.agents.constraint_agent import ConstraintAgent
-                    ss["agent"] = ConstraintAgent(df, Tracer("ui-constraints"), model)
+                    ss["agent"], ss["agent_model"] = ConstraintAgent(df, Tracer("ui-constraints"), model), model
                 ss["chat"].append({"role": "user", "content": prompt})
                 with st.spinner("Constraint Agent is grounding your request in the data…"):
                     turn = ss["agent"].send(prompt)
@@ -164,8 +203,9 @@ with tabs[1]:
             ss["events"] = []
             if "agent" in ss:  # keep the Constraint Agent's chat trace with the run it configured
                 (ss["sup"].out_dir / "constraint_trace.jsonl").write_text(
-                    "\n".join(json.dumps(e, default=str) for e in ss["agent"].tracer.events) + "\n")
-                (ss["sup"].out_dir / "constraint_chat.json").write_text(json.dumps(ss["chat"], indent=2))
+                    "\n".join(json.dumps(e, default=str) for e in ss["agent"].tracer.events) + "\n", encoding="utf-8")
+                (ss["sup"].out_dir / "constraint_chat.json").write_text(json.dumps(ss["chat"], indent=2),
+                                                                         encoding="utf-8")
             with st.status("Running supervisor…", expanded=True) as status:
                 for ev in ss["sup"].stream():
                     ss["events"].append(ev)
@@ -206,10 +246,10 @@ with tabs[1]:
                     st.success("Plan passed validation and is ready for your approval.")
                     if st.button("Approve plan", type="primary", disabled=ss.get("approved") == sup.run_id):
                         log_path = sup.out_dir / "run_log.json"
-                        log = json.loads(log_path.read_text())
+                        log = json.loads(log_path.read_text(encoding="utf-8"))
                         log.update(status="approved", approved_by="user (web UI)",
                                    approved_at=datetime.now().isoformat(timespec="seconds"))
-                        log_path.write_text(json.dumps(log, indent=2))
+                        log_path.write_text(json.dumps(log, indent=2), encoding="utf-8")
                         ss["approved"] = sup.run_id
                     if ss.get("approved") == sup.run_id:
                         st.info(f"Approved. Files: `{sup.out_dir}`")
@@ -327,22 +367,26 @@ with tabs[3]:
 with tabs[4]:
     if not done:
         st.info("Run the planner first.")
-    elif sup.state["graph_stats"].get("engine") != "neo4j-gds":
-        st.warning("“Ask the plan” needs Neo4j (this run used the networkx fallback).")
     elif not use_llm:
         st.info("Turn on LLM agents to ask questions.")
     else:
-        st.caption("The Q&A agent writes read-only Cypher, runs it, fixes its own query on errors, and answers from "
+        use_graph = sup.state["graph_stats"].get("engine") == "neo4j-gds" and neo4j_ok()
+        lang = "Cypher on Neo4j" if use_graph else "SQL on an in-memory SQLite copy of the plan (Neo4j not running)"
+        st.caption(f"The Q&A agent writes read-only {lang}, runs it, fixes its own query on errors, and answers from "
                    "the returned rows. Try: “Which servers depend on hr-db-01?” or “Which high-risk servers are in wave 1?”")
         ss.setdefault("qa", [])
         q = st.chat_input("Ask about this plan…", key="qa_input")
         if q:
             from p1.agents.qa_agent import ask
-            with st.spinner("Querying Neo4j…"):
-                with neo4j_lock():  # no other run can reset Neo4j between loading and querying
-                    if load_plan_into_neo4j(sup.state):
-                        st.toast("Reloaded this run's plan into Neo4j")
-                    with GraphStore() as store:
+            with st.spinner("Querying the plan…"):
+                if use_graph:
+                    with neo4j_lock():  # no other run can reset Neo4j between loading and querying
+                        if load_plan_into_neo4j(sup.state):
+                            st.toast("Reloaded this run's plan into Neo4j")
+                        with GraphStore() as store:
+                            ss["qa"].append(ask(q, store, sup.tracer, model))
+                else:
+                    with SQLPlanStore(sup.state) as store:
                         ss["qa"].append(ask(q, store, sup.tracer, model))
         for r in reversed(ss["qa"]):
             with st.chat_message("user"):
@@ -351,8 +395,8 @@ with tabs[4]:
                 st.write(r["answer"] or f"(no answer) {r.get('error') or ''}")
                 st.caption(f"{r['attempts']} quer{'y' if r['attempts'] == 1 else 'ies'}, "
                            f"{r['query_errors']} self-corrected, {r['latency_ms'] / 1000:.1f}s")
-                with st.expander("Cypher and rows"):
-                    st.code(r["cypher"] or "", language="cypher")
+                with st.expander("Query and rows"):
+                    st.code(r["cypher"] or "", language=r.get("language", "cypher"))
                     st.dataframe(pd.DataFrame(r["rows"]), width="stretch")
 
 # ----------------------------------------------------------------------------- ⑥ trace

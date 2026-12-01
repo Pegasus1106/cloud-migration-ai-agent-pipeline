@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Migration Planner · Agentic Cloud Migration</title>
+  <meta name="description" content="AI agents + verified tools turn a server inventory into a validated, explained AWS migration plan.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23101554'/%3E%3Cpath d='M7 17h10a3.5 3.5 0 0 0 .6-6.9A5 5 0 0 0 7.9 9 3.8 3.8 0 0 0 7 17z' fill='%235eead4'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#22d3c5"/><path d="M7 17h10a3.5 3.5 0 0 0 .6-6.9A5 5 0 0 0 7.9 9 3.8 3.8 0 0 0 7 17z" fill="#0b1026"/></svg>
+      <div><b>Migration Planner</b><span>Agentic cloud migration · AWS</span></div>
+    </div>
+    <div class="topbar-right">
+      <span id="model-badge" class="badge badge-muted">connecting…</span>
+      <span id="graph-badge" class="badge badge-muted hide-sm"></span>
+      <a class="toplink hide-sm" href="api/docs" target="_blank" rel="noopener">API</a>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="steps" id="steps" aria-label="Workflow steps"></nav>
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="tooltip" class="tooltip" role="tooltip"></div>
+
+  <dialog id="auth-dialog" class="auth">
+    <form method="dialog" id="auth-form">
+      <h2>Enter the access code</h2>
+      <p>This demo spends real AI credits, so it is protected by a short code shared at the poster.</p>
+      <input id="auth-code" type="password" autocomplete="off" placeholder="Access code" required>
+      <p id="auth-error" class="error-text"></p>
+      <button class="btn btn-primary" type="submit">Continue</button>
+    </form>
+  </dialog>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

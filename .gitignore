@@ -23,3 +23,6 @@ runs/
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Deployment state (public URL + access code) and local test artifacts
+deploy/.deploy-state.json

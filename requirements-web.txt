@@ -1,0 +1,18 @@
+# Runtime dependencies for the web app / API container (no UI, eval, or test tooling).
+pandas==3.1.1
+networkx==3.6.1
+neo4j==6.4.1
+pydantic==2.14.3
+python-dotenv==1.2.4
+openai==3.46.0
+langchain==1.4.9
+langchain-core==1.7.6
+langchain-openai==1.7.4
+langchain-google-genai==4.4.3
+langchain-aws==1.9.3
+langgraph==1.2.20
+langgraph-checkpoint==4.3.1
+boto3==1.44.9
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.34

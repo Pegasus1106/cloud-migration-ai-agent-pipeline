@@ -5,7 +5,7 @@ import re
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from p1.llm import get_llm
+from p1.llm import content_text, get_llm
 from p1.tracing import Tracer
 
 
@@ -27,10 +27,11 @@ _ARTIFACTS = re.compile(r"</?tool_call>|<\|im_end\|>")
 
 
 def last_ai_text(messages) -> str:
-    """Final assistant text, without tool-call markup some models leak into content."""
+    """Final assistant text, without tool-call markup some models leak into content.
+    Handles string content (OpenAI/ASU) and content-block lists (Gemini, Bedrock)."""
     for m in reversed(messages):
-        if isinstance(m, AIMessage) and isinstance(m.content, str):
-            text = _ARTIFACTS.sub("", m.content).strip()
+        if isinstance(m, AIMessage):
+            text = _ARTIFACTS.sub("", content_text(m.content)).strip()
             if text:
                 return text
     return ""

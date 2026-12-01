@@ -35,7 +35,7 @@ from p1.core.graphdb import GraphStore, neo4j_lock
 from p1.core.planning import plan_p1, resolve_early_ids
 from p1.core.validation import validate_plan
 from p1.export import export_run
-from p1.llm import llm_available
+from p1.llm import describe, llm_available, unavailable_reason
 from p1.state import P1State, RunConfig
 from p1.tracing import Tracer
 
@@ -72,8 +72,10 @@ class Supervisor:
         self.dataset_path = str(dataset_path)
         self.cfg = cfg
         self.opt = options or RunOptions()
-        if self.opt.use_llm and not llm_available():
-            raise RuntimeError(f"{config.LLM_API_KEY_ENV} is not set; run with use_llm=False for rule-only mode.")
+        if self.opt.use_llm and not llm_available(self.opt.model):
+            raise RuntimeError(unavailable_reason(self.opt.model))
+        if self.opt.use_llm:
+            self.opt.model = describe(self.opt.model)  # pin "provider:model" for every agent in this run
         stem = Path(dataset_path).stem
         self.run_id = run_id or f"{stem}-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
         self.out_dir = Path(self.opt.out_dir or config.RUNS_DIR / self.run_id)

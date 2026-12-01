@@ -15,3 +15,13 @@ streamlit==1.67.0
 altair==6.3.0
 matplotlib==3.11.2
 pytest==9.2.0
+# Commercial LLM providers (p1/llm.py), added after Milestone 2; tested on Python 3.13 / Windows 11.
+langchain-google-genai==4.4.3
+langchain-aws==1.9.3
+boto3==1.44.9
+# Web app / API (web/server.py)
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.34
+# Browser end-to-end test (scripts/e2e_ui.py) - drives the installed Edge/Chrome
+playwright==1.65.2

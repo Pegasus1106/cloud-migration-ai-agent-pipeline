@@ -39,7 +39,7 @@ class Tracer:
         with self._lock:
             self.events.append(record)
             if self.path is not None:
-                with self.path.open("a") as fh:
+                with self.path.open("a", encoding="utf-8") as fh:
                     fh.write(json.dumps(record, default=str) + "\n")
         return record
 
@@ -78,6 +78,13 @@ class Tracer:
         }
 
 
+def _content_text(content) -> str:
+    if isinstance(content, list):  # Gemini / Bedrock content blocks
+        return "".join(b if isinstance(b, str) else str(b.get("text", "")) for b in content
+                       if isinstance(b, (str, dict)))
+    return content if isinstance(content, str) else str(content)
+
+
 class _TraceHandler(BaseCallbackHandler):
     """Times each LLM/tool call and records model, tokens, and errors."""
 
@@ -93,7 +100,8 @@ class _TraceHandler(BaseCallbackHandler):
     def on_chat_model_start(self, serialized, messages, *, run_id, **kwargs):
         self._start[run_id] = time.time()
         params = kwargs.get("invocation_params") or {}
-        self._model[run_id] = params.get("model") or params.get("model_name") or "?"
+        self._model[run_id] = (params.get("model") or params.get("model_name") or params.get("model_id")
+                               or (kwargs.get("metadata") or {}).get("ls_model_name") or "?")
 
     def on_llm_end(self, response, *, run_id, **kwargs):
         latency = int((time.time() - self._start.pop(run_id, time.time())) * 1000)
@@ -105,7 +113,7 @@ class _TraceHandler(BaseCallbackHandler):
             usage = getattr(msg, "usage_metadata", None) or {}
             tokens_in, tokens_out = usage.get("input_tokens"), usage.get("output_tokens")
             tool_calls = [tc["name"] for tc in (getattr(msg, "tool_calls", None) or [])]
-            text = msg.content if isinstance(msg.content, str) else str(msg.content)
+            text = _content_text(msg.content)
         except (AttributeError, IndexError, KeyError, TypeError):
             pass
         self.tracer.event("llm", "chat", agent=self.agent, model=self._model.pop(run_id, "?"),

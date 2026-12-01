@@ -22,7 +22,7 @@ AZURE_MATRIX_TOP = "Standard_D16s_v3"
 
 @lru_cache(maxsize=4)
 def load_catalog(path: str = str(config.PRICING_CATALOG_PATH)) -> dict:
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def size_by_matrix(cpu: float, ram: float, cloud: str = "AWS") -> str:

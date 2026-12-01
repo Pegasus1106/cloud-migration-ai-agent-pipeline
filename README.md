@@ -17,17 +17,102 @@ chat ──► Constraint Agent ──► user confirms ──► Supervisor (La
               VALIDATE ──repairable──► Repair Agent ──► re-price ──► VALIDATE
               VALIDATE ──needs a person──► review drafting ──► human review ──► VALIDATE / re-plan / stop
               VALIDATE ──passed──► explainers (verified) ──► export ──► user approves
-          + “Ask the plan” Q&A agent (read-only Text2Cypher)
+          + “Ask the plan” Q&A agent (read-only Text2Cypher, or Text2SQL without Neo4j)
 ```
 
-## Quick start
+## Web app (v2)
 
-Prerequisites: Python 3.10+ (3.11 used), Docker with Compose v2 (Docker Desktop), and for the
-LLM agents an ASU Voyager key on ASU Wi-Fi or the ASU VPN. Without a key everything still runs
-in rule-only mode (`--no-llm`); without Docker the graph stage falls back to networkx.
+A FastAPI backend ([web/server.py](web/server.py)) exposes the pipeline as a REST API (OpenAPI docs at `/api/docs`)
+and serves a dependency-free, mobile-friendly single-page app ([web/static/](web/static/)):
+**Inventory → Constraints (chat) → Run & review → Plan → Dependency map → Ask the plan → Audit trail**.
+
+```powershell
+.\start.ps1 -Web                                       # http://localhost:8000  (or: uvicorn web.server:app --port 8000)
+python scripts/smoke_api.py                            # API end to end: chat -> run -> review -> plan -> ask -> trace
+python scripts/e2e_ui.py [--mobile]                    # browser end to end (drives Edge/Chrome), screenshots per step
+```
+
+Built for a public demo: optional access code (`P1_ACCESS_CODE`, also accepted as `?code=` so a QR code logs
+visitors in), per-client rate limits, upload size/row limits, a cap on concurrent runs, a server-side model
+allow-list (`P1_BLOCKED_MODELS`), an origin-verify header for CloudFront (`P1_ORIGIN_SECRET`), runs isolated by
+random ids and expired from memory, and strict HTML escaping of every model/CSV string in the UI.
+The original Streamlit console (`streamlit run app.py`) is kept for analysts.
+
+## Docker
 
 ```bash
-cp .env.example .env          # set ASU_RC_API_KEY=...  (never commit .env)
+docker compose up -d --build        # app on http://localhost:8000 + Neo4j/GDS (browser http://localhost:7475)
+```
+
+The image ([Dockerfile](Dockerfile)) installs only runtime dependencies ([requirements-web.txt](requirements-web.txt)),
+runs as an unprivileged user, and has a health check. Provider keys come from `.env` (optional: without keys
+the app runs in rule-only mode).
+
+## Deploy to AWS (CloudFront + EC2 + Bedrock)
+
+```bash
+python deploy/aws_deploy.py          # create or update; prints the HTTPS URL, access code and share link
+python deploy/aws_deploy.py --status
+python deploy/aws_teardown.py        # delete everything (stops all charges)
+```
+
+[deploy/cloudformation.yml](deploy/cloudformation.yml) creates one stack: a CloudFront distribution (HTTPS, HTTP/3,
+security headers, no caching for the dynamic app) in front of a t3.medium EC2 instance running the app and
+Neo4j/GDS as Docker containers ([deploy/server_setup.sh](deploy/server_setup.sh)). The instance calls Bedrock through
+its IAM role (no keys on the server), reads secrets from SSM Parameter Store, accepts HTTP only from CloudFront's
+origin-facing IP ranges plus a secret origin header, uses IMDSv2 and an encrypted disk, and is managed with
+Session Manager (no SSH). Redeploys upload a new code bundle and roll it out with SSM Run Command. Cost: about
+$1–1.5/day plus Bedrock tokens (one Nova Pro planning run ≈ 30k tokens ≈ $0.03).
+
+## Posters
+
+`poster/Group02_Poster.pdf` (v3: 24 x 36 in, ASU maroon/gold and Arial, laid out after the Fulton Schools FURI
+poster guide) is built by `python poster/build_poster.py` from the evaluation results, the Bedrock run logs, live
+screenshots (`python scripts/e2e_ui.py --base <url> --code <code> --scale 2 --viewport-only --out
+results/screenshots/live`) and `deploy/.deploy-state.json`. Add `--check` to print the spare height of every section
+(negative means text is cut off). An official ASU logo (white PNG from the ASU Brand Library, if your course allows
+students to use it) saved as `poster/assets/asu_logo_white.png` is placed in the title block. Earlier posters are kept
+with their own build scripts: `poster/v2/` (first live-app poster) and `poster/v1/` (Milestone).
+
+## LLM providers
+
+Every agent gets its model from one factory ([p1/llm.py](p1/llm.py)), so the same pipeline runs on four back ends.
+Pick one in `.env`, on the CLI (`--provider`), or in the web UI sidebar. Keys typed in the UI stay in that browser
+session's memory only and are never written to disk, logs, or run files.
+
+| Provider | `P1_LLM_PROVIDER` | Credentials | Default model |
+|---|---|---|---|
+| ASU Voyager (OpenAI-compatible) | `asu` | `ASU_RC_API_KEY` (ASU Wi-Fi / VPN) | `qwen3-coder-30b-a3b-instruct` |
+| OpenAI (or any OpenAI-compatible URL) | `openai` | `OPENAI_API_KEY` (+ optional `OPENAI_BASE_URL`) | `gpt-4.1-mini` |
+| Google Gemini | `gemini` | `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) | `gemini-2.5-flash` |
+| Amazon Bedrock (Converse) | `bedrock` | `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` (+ `AWS_SESSION_TOKEN`), or `AWS_BEARER_TOKEN_BEDROCK`, or `AWS_PROFILE`; `AWS_REGION` | `us.amazon.nova-pro-v1:0` |
+
+```bash
+python run_p1.py --check-llm --provider gemini                     # chat + tool calling + structured output
+python run_p1.py --dataset data/sample.csv --provider openai --model gpt-5-mini --yes
+python run_p1.py --dataset data/sample.csv --model bedrock:us.amazon.nova-pro-v1:0 --yes   # "provider:model" spec
+```
+
+Without credentials the CLI and UI fall back to rule-only mode automatically. The run log records the
+`provider:model` used. Without Neo4j, "Ask the plan" answers with read-only SQL over an in-memory SQLite copy of
+the plan ([p1/core/sqlstore.py](p1/core/sqlstore.py)) instead of Cypher.
+
+## Quick start (Windows, PowerShell)
+
+```powershell
+.\start.ps1            # creates venv, installs requirements, copies .env.example -> .env, opens the web UI
+.\start.ps1 -Check     # test the provider configured in .env (add -Provider gemini|openai|bedrock|asu)
+.\start.ps1 -Cli       # terminal run on D1 with a natural-language request
+```
+
+## Quick start (macOS / Linux)
+
+Prerequisites: Python 3.10+ (3.11 and 3.13 tested), optionally Docker with Compose v2 for Neo4j, and credentials
+for one LLM provider (see above). Without credentials everything still runs in rule-only mode (`--no-llm`); without
+Docker the graph stage falls back to networkx and Q&A to SQLite.
+
+```bash
+cp .env.example .env          # set P1_LLM_PROVIDER and its key(s)  (never commit .env)
 python3.11 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 docker compose up -d          # Neo4j 5 + GDS + APOC on ports 7475 (browser) / 7688 (bolt)
@@ -79,7 +164,7 @@ Full tables, ablations, and failure analysis: [docs/MILESTONE2_RESULTS.md](docs/
 ## Reproducing the Milestone 2 evaluation
 
 ```bash
-python -m pytest -q tests                                   # 42 unit/integration tests
+python -m pytest -q tests                                   # 65 tests: core, agents (offline), providers, web API
 python data/benchmark/generate_benchmark.py                 # rebuild D3 from cached gpt-oss-120b output
 python eval/run_eval.py --datasets D1,D2,D3_30,D3_100 --p1-repeats 3 \
        --ablation-datasets D1,D2 --b0-repo ../migration-planning-ai      # what Milestone 2 reports
