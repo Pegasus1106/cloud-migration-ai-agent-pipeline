@@ -58,6 +58,11 @@ def build_config(args, df) -> RunConfig:
     else:
         cfg = RunConfig(max_transfer_gb=args.max_gb, target_cloud=args.target, pilot_wave=args.pilot,
                         source_request="command-line flags")
+    link = {k: v for k, v in (("link_mbps", args.link_mbps), ("link_efficiency", args.link_efficiency),
+                              ("daily_cap_gb", args.daily_cap_gb), ("cutover_window_hours", args.cutover_hours))
+            if v is not None}
+    if link:  # transfer-time settings come from flags (or P1_LINK_* / P1_CUTOVER_HOURS), not from the chat
+        cfg = RunConfig(**{**cfg.model_dump(), **link})
     print("\nProposed configuration:")
     print(json.dumps(cfg.model_dump(exclude={"confirmed", "confirmed_by"}), indent=2))
     if args.yes:
@@ -115,6 +120,10 @@ def main() -> int:
     p.add_argument("--strict-waves", action="store_true", help="Prototype packing: no same-wave dependencies")
     p.add_argument("--no-neo4j", action="store_true", help="Use the networkx graph fallback")
     p.add_argument("--no-explain", action="store_true", help="Skip LLM explanations")
+    p.add_argument("--link-mbps", type=float, help="Bandwidth for migration traffic in Mbps (default 1000)")
+    p.add_argument("--link-efficiency", type=float, help="Share of the bandwidth a transfer achieves (default 0.8)")
+    p.add_argument("--daily-cap-gb", type=float, help="Optional limit on data moved per day, in GB")
+    p.add_argument("--cutover-hours", type=float, help="Cutover window per wave, in hours (default 48)")
     p.add_argument("--provider", choices=list(llm_mod.PROVIDERS), default=None,
                    help=f"LLM provider (default {llm_mod.default_provider()}, from P1_LLM_PROVIDER)")
     p.add_argument("--model", default=None,
@@ -166,6 +175,14 @@ def main() -> int:
           f"(approved {m['over_limit_approved']}) | undersized {m['undersized']} | early on time {m['early_satisfied_pct']}%")
     f = state["finops"]
     print(f"Cost ${f['total_current_monthly']:,.0f} -> ${f['total_aws_monthly']:,.0f}/month (AWS compute estimate)")
+    tt = state["validation"]["checks"].get("transfer_time")
+    if tt:
+        over = tt["waves_over_window"]
+        print(f"Transfer at {tt['effective_gb_per_hour']:,.0f} GB/h: longest wave {tt['longest_wave']} takes "
+              f"{tt['longest_wave_hours']:,.1f} h; {len(over)} of {len(tt['waves'])} waves exceed the "
+              f"{tt['window_hours']:,.0f} h window" + (f" (wave{'s' if len(over) > 1 else ''} "
+                                                       f"{', '.join(map(str, over))}; pre-seed "
+                                                       f"{tt['preseed_gb_total']:,.0f} GB)" if over else ""))
     s = sup.tracer.summary()
     print(f"Agents: {s['llm_calls']} LLM calls, {s['tool_calls']} tool calls ({s['tool_errors']} errors), "
           f"{s['fallbacks']} fallbacks, {s['tokens_in'] + s['tokens_out']:,} tokens")

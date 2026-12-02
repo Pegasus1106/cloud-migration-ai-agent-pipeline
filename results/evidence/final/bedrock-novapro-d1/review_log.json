@@ -1,0 +1,271 @@
+{
+  "items": [
+    {
+      "id": "VOLUME:SCC:SRV-040",
+      "kind": "over_limit_group",
+      "title": "Indivisible group SCC:SRV-040 needs 45,000 GB in wave 3 (limit 3,000 GB)",
+      "facts": {
+        "servers": 3,
+        "total_gb": 45000.0,
+        "limit_gb": 3000.0,
+        "wave": 3
+      },
+      "server_ids": [
+        "SRV-040",
+        "SRV-041",
+        "SRV-042"
+      ],
+      "allowed_actions": [
+        "approve_exception",
+        "reject_plan"
+      ],
+      "status": "resolved",
+      "summary": "The indivisible group SCC:SRV-040 requires 45,000 GB, which exceeds the 3,000 GB limit for wave 3. This is a significant issue as it far exceeds the limit, potentially causing delays or failures in the migration process.",
+      "suggestion": "Consider pre-copying data with replication or using an offline transfer device before the cutover window to manage the large data volume.",
+      "recommended_action": "approve_exception",
+      "drafted_by": "llm",
+      "decision": {
+        "action": "approve_exception",
+        "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+        "decided_by": "auto-policy",
+        "agrees_with_agent": true,
+        "ts": "2026-11-22T15:51:25"
+      }
+    },
+    {
+      "id": "VOLUME:SCC:SRV-018",
+      "kind": "over_limit_group",
+      "title": "Indivisible group SCC:SRV-018 needs 5,000 GB in wave 5 (limit 3,000 GB)",
+      "facts": {
+        "servers": 1,
+        "total_gb": 5000.0,
+        "limit_gb": 3000.0,
+        "wave": 5
+      },
+      "server_ids": [
+        "SRV-018"
+      ],
+      "allowed_actions": [
+        "approve_exception",
+        "reject_plan"
+      ],
+      "status": "resolved",
+      "summary": "The indivisible group SCC:SRV-018 requires 5,000 GB, which exceeds the 3,000 GB limit for wave 5. This could lead to issues during the migration if not addressed.",
+      "suggestion": "Consider pre-copying data with replication or using an offline transfer device before the cutover window to manage the large data volume.",
+      "recommended_action": "approve_exception",
+      "drafted_by": "llm",
+      "decision": {
+        "action": "approve_exception",
+        "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+        "decided_by": "auto-policy",
+        "agrees_with_agent": true,
+        "ts": "2026-11-22T15:51:25"
+      }
+    },
+    {
+      "id": "VOLUME:SCC:SRV-019",
+      "kind": "over_limit_group",
+      "title": "Indivisible group SCC:SRV-019 needs 5,000 GB in wave 6 (limit 3,000 GB)",
+      "facts": {
+        "servers": 1,
+        "total_gb": 5000.0,
+        "limit_gb": 3000.0,
+        "wave": 6
+      },
+      "server_ids": [
+        "SRV-019"
+      ],
+      "allowed_actions": [
+        "approve_exception",
+        "reject_plan"
+      ],
+      "status": "resolved",
+      "summary": "The indivisible group SCC:SRV-019 requires 5,000 GB, which exceeds the 3,000 GB limit for wave 6. This could lead to issues during the migration if not addressed.",
+      "suggestion": "Consider pre-copying data with replication or using an offline transfer device before the cutover window to manage the large data volume.",
+      "recommended_action": "approve_exception",
+      "drafted_by": "llm",
+      "decision": {
+        "action": "approve_exception",
+        "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+        "decided_by": "auto-policy",
+        "agrees_with_agent": true,
+        "ts": "2026-11-22T15:51:25"
+      }
+    },
+    {
+      "id": "VOLUME:SCC:SRV-037",
+      "kind": "over_limit_group",
+      "title": "Indivisible group SCC:SRV-037 needs 4,000 GB in wave 8 (limit 3,000 GB)",
+      "facts": {
+        "servers": 1,
+        "total_gb": 4000.0,
+        "limit_gb": 3000.0,
+        "wave": 8
+      },
+      "server_ids": [
+        "SRV-037"
+      ],
+      "allowed_actions": [
+        "approve_exception",
+        "reject_plan"
+      ],
+      "status": "resolved",
+      "summary": "The indivisible group SCC:SRV-037 requires 4,000 GB, which exceeds the 3,000 GB limit for wave 8. This could lead to issues during the migration if not addressed.",
+      "suggestion": "Consider pre-copying data with replication or using an offline transfer device before the cutover window to manage the large data volume.",
+      "recommended_action": "approve_exception",
+      "drafted_by": "llm",
+      "decision": {
+        "action": "approve_exception",
+        "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+        "decided_by": "auto-policy",
+        "agrees_with_agent": true,
+        "ts": "2026-11-22T15:51:25"
+      }
+    },
+    {
+      "id": "DATA_GAP:SRV-014",
+      "kind": "data_gap",
+      "title": "SRV-014 had incomplete discovery data",
+      "facts": {
+        "missing_fields": [
+          "Storage_GB"
+        ]
+      },
+      "server_ids": [
+        "SRV-014"
+      ],
+      "allowed_actions": [
+        "acknowledge",
+        "exclude_server"
+      ],
+      "status": "resolved",
+      "summary": "SRV-014 has incomplete discovery data, specifically missing Storage_GB information. This could impact the accuracy of the migration plan.",
+      "suggestion": "Acknowledge the data gap and ensure that the missing information is obtained before proceeding with the migration.",
+      "recommended_action": "acknowledge",
+      "drafted_by": "llm",
+      "decision": {
+        "action": "acknowledge",
+        "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+        "decided_by": "auto-policy",
+        "agrees_with_agent": true,
+        "ts": "2026-11-22T15:51:25"
+      }
+    },
+    {
+      "id": "DATA_GAP:SRV-031",
+      "kind": "data_gap",
+      "title": "SRV-031 had incomplete discovery data",
+      "facts": {
+        "missing_fields": [
+          "Allocated_vCPU"
+        ]
+      },
+      "server_ids": [
+        "SRV-031"
+      ],
+      "allowed_actions": [
+        "acknowledge",
+        "exclude_server"
+      ],
+      "status": "resolved",
+      "summary": "SRV-031 has incomplete discovery data, specifically missing Allocated_vCPU information. This could impact the accuracy of the migration plan.",
+      "suggestion": "Acknowledge the data gap and ensure that the missing information is obtained before proceeding with the migration.",
+      "recommended_action": "acknowledge",
+      "drafted_by": "llm",
+      "decision": {
+        "action": "acknowledge",
+        "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+        "decided_by": "auto-policy",
+        "agrees_with_agent": true,
+        "ts": "2026-11-22T15:51:25"
+      }
+    },
+    {
+      "id": "DATA_GAP:SRV-032",
+      "kind": "data_gap",
+      "title": "SRV-032 had incomplete discovery data",
+      "facts": {
+        "missing_fields": [
+          "Allocated_RAM_GB"
+        ]
+      },
+      "server_ids": [
+        "SRV-032"
+      ],
+      "allowed_actions": [
+        "acknowledge",
+        "exclude_server"
+      ],
+      "status": "resolved",
+      "summary": "SRV-032 has incomplete discovery data, specifically missing Allocated_RAM_GB information. This could impact the accuracy of the migration plan.",
+      "suggestion": "Acknowledge the data gap and ensure that the missing information is obtained before proceeding with the migration.",
+      "recommended_action": "acknowledge",
+      "drafted_by": "llm",
+      "decision": {
+        "action": "acknowledge",
+        "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+        "decided_by": "auto-policy",
+        "agrees_with_agent": true,
+        "ts": "2026-11-22T15:51:25"
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "item_id": "VOLUME:SCC:SRV-040",
+      "action": "approve_exception",
+      "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+      "decided_by": "auto-policy",
+      "agrees_with_agent": true,
+      "ts": "2026-11-22T15:51:25"
+    },
+    {
+      "item_id": "VOLUME:SCC:SRV-018",
+      "action": "approve_exception",
+      "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+      "decided_by": "auto-policy",
+      "agrees_with_agent": true,
+      "ts": "2026-11-22T15:51:25"
+    },
+    {
+      "item_id": "VOLUME:SCC:SRV-019",
+      "action": "approve_exception",
+      "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+      "decided_by": "auto-policy",
+      "agrees_with_agent": true,
+      "ts": "2026-11-22T15:51:25"
+    },
+    {
+      "item_id": "VOLUME:SCC:SRV-037",
+      "action": "approve_exception",
+      "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+      "decided_by": "auto-policy",
+      "agrees_with_agent": true,
+      "ts": "2026-11-22T15:51:25"
+    },
+    {
+      "item_id": "DATA_GAP:SRV-014",
+      "action": "acknowledge",
+      "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+      "decided_by": "auto-policy",
+      "agrees_with_agent": true,
+      "ts": "2026-11-22T15:51:25"
+    },
+    {
+      "item_id": "DATA_GAP:SRV-031",
+      "action": "acknowledge",
+      "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+      "decided_by": "auto-policy",
+      "agrees_with_agent": true,
+      "ts": "2026-11-22T15:51:25"
+    },
+    {
+      "item_id": "DATA_GAP:SRV-032",
+      "action": "acknowledge",
+      "comment": "auto-policy for batch evaluation (fixed, documented rule)",
+      "decided_by": "auto-policy",
+      "agrees_with_agent": true,
+      "ts": "2026-11-22T15:51:25"
+    }
+  ]
+}

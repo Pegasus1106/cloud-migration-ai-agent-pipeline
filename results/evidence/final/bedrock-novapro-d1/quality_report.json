@@ -1,0 +1,34 @@
+{
+  "total_rows": 50,
+  "servers_after_dedup": 50,
+  "duplicate_server_ids": [],
+  "rows_flagged_for_manual_audit": 3,
+  "audit_details": {
+    "SRV-014": [
+      "Storage_GB"
+    ],
+    "SRV-031": [
+      "Allocated_vCPU"
+    ],
+    "SRV-032": [
+      "Allocated_RAM_GB"
+    ]
+  },
+  "contract_fields_missing_from_source": [],
+  "imputed_field_counts": {
+    "Allocated_vCPU": 1,
+    "Allocated_RAM_GB": 1,
+    "Storage_GB": 1
+  },
+  "negative_value_rows": [],
+  "malformed_connection_entries": 0,
+  "self_loops_dropped": 0,
+  "duplicate_connections_dropped": 0,
+  "unknown_dependency_endpoints": [],
+  "edge_count": 38,
+  "early_migration_requested_count": 4,
+  "total_transfer_gb": 75860.0,
+  "total_current_monthly_cost": 37533.0,
+  "app_count": 20,
+  "input_file": "data\\sample.csv"
+}

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Migration Planner · Agentic Cloud Migration</title>
+  <meta name="description" content="Turns a server inventory and a plain-English request into a checked, explained AWS migration plan. CSE 598 capstone project, Group 2, Arizona State University.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=4.1">
+</head>
+<body data-view="home">
+  <header class="site-head">
+    <div class="wrap head-in">
+      <a class="site-title" href="./" data-go="home">Agentic Cloud Migration Planner</a>
+      <nav class="head-nav home-only" aria-label="Page">
+        <a class="hide-sm" href="#how">How it works</a>
+        <a class="hide-sm" href="#results">Results</a>
+        <a class="hide-sm" href="https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline" target="_blank" rel="noopener">Source</a>
+        <button class="btn btn-light btn-sm" data-start>Open the planner</button>
+      </nav>
+      <div class="head-status app-only">
+        <span id="model-badge" class="badge badge-muted">connecting…</span>
+        <span id="graph-badge" class="badge badge-muted hide-sm"></span>
+        <a class="hide-sm" href="api/docs" target="_blank" rel="noopener">API</a>
+      </div>
+    </div>
+  </header>
+
+  <div id="home" class="home">
+    <div class="wrap">
+      <section class="intro">
+        <h1>Agentic Cloud Migration Planner</h1>
+        <p class="lead">Turns a server inventory and a plain-English request into a checked, explained AWS migration plan.</p>
+        <p>Pick one of the sample inventories below or upload a discovery CSV, then say what you need, for example
+          “keep each wave under 3 TB, move the CRM app early and start with a small pilot wave”. The planner returns
+          migration waves, AWS instance sizes and monthly costs, a risk level for every server, and a log of every step.</p>
+        <p>Deterministic code builds the plan and checks every rule. The LLM agents read your request, fix undersized
+          servers, write up review items and explain the result. Anything the rules cannot decide comes to you.</p>
+        <p class="actions">
+          <button class="btn btn-primary" data-start>Open the planner</button>
+          <a class="btn" href="https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline" target="_blank" rel="noopener">Source code</a>
+          <a class="btn" href="api/docs" target="_blank" rel="noopener">API docs</a>
+        </p>
+      </section>
+      <figure class="figure">
+        <img src="assets/plan.png" width="1006" height="464"
+          alt="Plan summary and transfer volume per wave for the 50-server stakeholder sample: 11 waves, 23 of 38 dependencies kept in one wave, 92.4% utilization, all early requests on time, an estimated $13,068 a month on AWS, validation passed.">
+        <figcaption><b>Figure 1.</b> The plan for our stakeholder's 50-server sample with a 3 TB wave limit, the CRM and payment
+          gateway apps moved early and a pilot wave. Red bars are indivisible server groups above the limit that a person approved
+          as exceptions; the 45 TB bar is the data warehouse.</figcaption>
+      </figure>
+
+      <section id="samples">
+        <h2>Sample inventories</h2>
+        <p>Each inventory is a test case from our evaluation. D1 is our stakeholder's 50-server sample: dependency cycles,
+          a 45 TB data warehouse, legacy operating systems and incomplete records.</p>
+        <div id="home-ds"><p class="muted">Loading the sample inventories…</p></div>
+      </section>
+
+      <section id="how">
+        <h2>How a run works</h2>
+        <ol class="run-steps">
+          <li><b>You state the goal</b> in plain English.</li>
+          <li><b>The Constraint Agent</b> turns the chat into settings (wave limit, target cloud, early applications, pilot
+            wave) and asks when a request is ambiguous.</li>
+          <li><b>You confirm the settings.</b> Nothing runs before this.</li>
+          <li><b>Code builds the plan:</b> dependency graph in Neo4j, instance sizes and prices, risk scores and the waves.</li>
+          <li><b>A validation gate checks every rule.</b> Undersized servers go to the Repair Agent; everything else that
+            fails goes to you.</li>
+          <li><b>You approve, exclude or reject</b> each open item, and the plan is checked again.</li>
+          <li><b>Explainers</b> describe each wave and each risky server. Every number they use is checked against the plan.</li>
+          <li><b>The plan is exported</b> with costs and an audit trail. You approve it and can ask it questions.</li>
+        </ol>
+        <p>Our design rule: the LLM reads the request, picks from a fixed set of actions and explains. Code builds the plan
+          and checks every rule. A person decides what the rules cannot.</p>
+      </section>
+
+      <section id="results">
+        <h2>Results</h2>
+        <div class="table-scroll">
+          <table class="plain">
+            <thead><tr><th></th><th class="num">P1 (ours)</th><th class="num">B1 (greedy)</th><th class="num">B0 (stakeholder)</th></tr></thead>
+            <tbody>
+              <tr><td>Dependency violations</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+              <tr><td>Unreported waves over 3 TB</td><td class="num">0</td><td class="num">0</td><td class="num">8</td></tr>
+              <tr><td>Undersized or non-AWS instances</td><td class="num">0</td><td class="num">33</td><td class="num">218</td></tr>
+              <tr><td>Datasets passing all rules</td><td class="num"><b>4 of 4</b></td><td class="num">0 of 4</td><td class="num">0 of 4</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="caption"><b>Table 1.</b> Totals over 4 datasets (263 servers). B1 uses the same tools with greedy packing
+          and no agents. B0 is the stakeholder's LLM-driven prototype.</p>
+        <ul>
+          <li>Early-migration requests placed on time: 100% on all four datasets (B1: 0 to 25%, B0: 0%).</li>
+          <li>Constraint Agent: 96.8% of 31 labeled chat requests turned into the right settings.</li>
+          <li>Ask the plan: correct rows for 92.6% of 27 questions, against 77.8% for LangChain's GraphCypherQAChain.</li>
+        </ul>
+        <p class="small muted">Agent accuracy was measured with qwen3-coder-30B, the model of the stakeholder's prototype.
+          The live app runs Amazon Nova Pro on Bedrock.</p>
+      </section>
+
+      <section id="deployment">
+        <h2>Deployment</h2>
+        <p>CloudFront (HTTPS) in front of one EC2 instance that runs the FastAPI app and Neo4j in Docker. The agents call
+          Amazon Bedrock through the instance's IAM role, so no AWS keys are stored on the server. The whole stack is one
+          CloudFormation template and costs about $1 to $1.50 a day, plus about $0.03 of tokens per plan. The planner asks
+          for an access code because every run spends Bedrock credits; the code is on our poster.</p>
+      </section>
+
+      <section id="limitations">
+        <h2>Limitations</h2>
+        <ul>
+          <li>Current costs in the sample data are synthetic and AWS prices are list prices, so savings are illustrative.</li>
+          <li>AWS estimates cover compute only. Storage, data transfer and Windows or SQL Server licenses are not included.</li>
+          <li>Waves are capped by data volume, not by transfer time. A transfer-time model per wave is our next step.</li>
+        </ul>
+      </section>
+    </div>
+    <footer class="site-foot">
+      <div class="wrap foot-in">
+        <span>CSE 598 Capstone Project, Group 2 · School of Computing and Augmented Intelligence, Arizona State University</span>
+        <span><a href="https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline" target="_blank" rel="noopener">GitHub</a>
+          · <a href="api/docs" target="_blank" rel="noopener">API docs</a></span>
+      </div>
+    </footer>
+  </div>
+
+  <div class="shell" id="app">
+    <aside class="side">
+      <a class="side-home" href="./" data-go="home">← Overview</a>
+      <nav class="steps" id="steps" aria-label="Workflow steps"></nav>
+    </aside>
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="tooltip" class="tooltip" role="tooltip"></div>
+
+  <dialog id="auth-dialog" class="auth">
+    <form method="dialog" id="auth-form">
+      <h2>Access code</h2>
+      <p>This demo spends real AI credits, so it is protected by a short code shared at the poster.</p>
+      <input id="auth-code" type="password" autocomplete="off" placeholder="Access code" required>
+      <p id="auth-error" class="error-text"></p>
+      <button class="btn btn-primary" type="submit">Continue</button>
+    </form>
+  </dialog>
+
+  <noscript><p class="wrap">The planner needs JavaScript to run.</p></noscript>
+  <script src="app.js?v=4.1" defer></script>
+</body>
+</html>

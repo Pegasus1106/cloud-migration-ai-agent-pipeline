@@ -1,0 +1,21 @@
+[18:14:51] uploaded bundle s3://migration-planner-artifacts-<account-id>-us-east-1/bundles/app-20261202-011450.tgz (1.6 MB)
+[18:14:55] waiting for stack update (CloudFront takes ~5-10 min)…
+[18:15:11] updating the running instance through SSM Run Command…
+Completed 2.9 KiB/2.9 KiB (73.3 KiB/s) with 1 file(s) remainingdownload: s3://migration-planner-artifacts-<account-id>-us-east-1/deploy/server_setup.sh to ../../opt/planner/server_setup.sh
+== 2026-12-02T01:15:12+00:00 deploying s3://migration-planner-artifacts-<account-id>-us-east-1/bundles/app-20261202-011450.tgz
+sha256:6a8408361409024e26741737832246a668759ce55cd250d9f27c7abcdfa3ed6f
+4cb61965b2c11b533ba1ec421c929978609b24ae2f663c69e12827bc738fe5d3
+== app healthy
+[18:15:31] waiting for https://d3hoi4fhhy0eu7.cloudfront.net/api/health (first boot builds the image: ~5-8 min)…
+[18:15:31] DEPLOYED
+{
+  "url": "https://d3hoi4fhhy0eu7.cloudfront.net",
+  "instance_id": "i-04994a083174159ec",
+  "distribution_id": "E2TGH0X6NUEEE6",
+  "bucket": "migration-planner-artifacts-<account-id>-us-east-1",
+  "bundle": "bundles/app-20261202-011450.tgz",
+  "model": "bedrock:us.amazon.nova-pro-v1:0",
+  "neo4j": true,
+  "deployed_at": "2026-12-01T18:15:31"
+}
+[exited with code 0]

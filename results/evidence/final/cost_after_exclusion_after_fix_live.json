@@ -1,0 +1,91 @@
+{
+  "replayed_at": "2026-12-01T19:35:32",
+  "server": "live CloudFront site",
+  "run_id": "D1-20261202-023528-a8a871",
+  "dataset": "D1",
+  "mode": "rule-only (no LLM)",
+  "config": {
+    "max_transfer_gb": 3000,
+    "target_cloud": "AWS",
+    "early_app_names": [
+      "CRM",
+      "Payment_Gateway"
+    ],
+    "honor_early_migration_flags": true,
+    "pilot_wave": true
+  },
+  "review_decisions": {
+    "VOLUME:SCC:SRV-040": {
+      "action": "approve_exception",
+      "comment": "replay: approve indivisible group"
+    },
+    "VOLUME:SCC:SRV-018": {
+      "action": "approve_exception",
+      "comment": "replay: approve indivisible group"
+    },
+    "VOLUME:SCC:SRV-019": {
+      "action": "approve_exception",
+      "comment": "replay: approve indivisible group"
+    },
+    "VOLUME:SCC:SRV-037": {
+      "action": "approve_exception",
+      "comment": "replay: approve indivisible group"
+    },
+    "DATA_GAP:SRV-014": {
+      "action": "exclude_server",
+      "comment": "replay: exclude incomplete record"
+    },
+    "DATA_GAP:SRV-031": {
+      "action": "exclude_server",
+      "comment": "replay: exclude incomplete record"
+    },
+    "DATA_GAP:SRV-032": {
+      "action": "exclude_server",
+      "comment": "replay: exclude incomplete record"
+    }
+  },
+  "excluded_servers": [
+    "SRV-014",
+    "SRV-031",
+    "SRV-032"
+  ],
+  "plan_status": "ready_for_approval",
+  "validation_passed": true,
+  "waves": 11,
+  "scheduled_servers": 47,
+  "summary_total_aws_monthly": 12763.95,
+  "active_rows_total_aws_monthly": 12763.95,
+  "excluded_rows_aws_monthly": 303.68,
+  "summary_total_current_monthly": 36727.5,
+  "active_rows_total_current_monthly": 36727.5,
+  "summary_minus_active_aws": 0.0,
+  "summary_minus_active_current": 0.0,
+  "transfer_time": {
+    "bandwidth_mbps": 1000.0,
+    "efficiency": 0.8,
+    "daily_cap_gb": null,
+    "window_hours": 48.0,
+    "effective_gb_per_hour": 360.0,
+    "max_gb_in_window": 17280.0,
+    "waves_over_window": [
+      3
+    ],
+    "longest_wave": 3,
+    "longest_wave_hours": 125.0,
+    "total_hours": 209.9,
+    "preseed_gb_total": 27720.0
+  },
+  "waves_transfer_hours": {
+    "0": 2.8,
+    "1": 8.2,
+    "2": 8.3,
+    "3": 125.0,
+    "4": 11.1,
+    "5": 8.3,
+    "6": 7.2,
+    "7": 13.9,
+    "8": 13.9,
+    "9": 5.6,
+    "10": 5.6
+  }
+}

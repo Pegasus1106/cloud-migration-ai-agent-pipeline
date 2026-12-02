@@ -33,6 +33,7 @@ from p1.core import finops, risk
 from p1.core.graph_local import components_local
 from p1.core.graphdb import GraphStore, neo4j_lock
 from p1.core.planning import plan_p1, resolve_early_ids
+from p1.core.transfer import LinkModel
 from p1.core.validation import validate_plan
 from p1.export import export_run
 from p1.llm import describe, llm_available, unavailable_reason
@@ -84,6 +85,8 @@ class Supervisor:
         self.tracer = Tracer(self.run_id, self.out_dir / "trace.jsonl")
         self.catalog = cat.load_catalog()
         self.lifecycle = risk.load_lifecycle()
+        self.link = LinkModel(bandwidth_mbps=cfg.link_mbps, efficiency=cfg.link_efficiency,
+                              daily_cap_gb=cfg.daily_cap_gb, window_hours=cfg.cutover_window_hours)
         self.graph = self._build().compile(checkpointer=MemorySaver())
         self.thread = {"configurable": {"thread_id": self.run_id}, "recursion_limit": 120}
         self.interrupt_payload: dict | None = None
@@ -154,7 +157,8 @@ class Supervisor:
                 "progress": f"{stats['wcc_count']} portfolios, {len(stats['cycles'])} cycles, "
                             f"{len(stats['oversized_wccs'])} oversized ({engine})"}
 
-    def _price(self, servers: list[dict], overrides: dict[str, dict]) -> tuple[list[dict], dict]:
+    def _price(self, servers: list[dict], overrides: dict[str, dict],
+               excluded: set[str] | None = None) -> tuple[list[dict], dict]:
         for s in servers:
             ov = overrides.get(s["Server_ID"])
             if ov:
@@ -163,7 +167,7 @@ class Supervisor:
                 s["Target_Size"] = cat.size_by_matrix(float(s["Allocated_vCPU"]), float(s["Allocated_RAM_GB"]),
                                                       self.cfg.target_cloud)
                 s["Size_Source"] = "stakeholder sizing matrix"
-        per, summary = finops.price_servers(servers, self.catalog)
+        per, summary = finops.price_servers(servers, self.catalog, excluded)
         for s in servers:
             s.update(per[s["Server_ID"]])
         summary["target_cloud"] = self.cfg.target_cloud
@@ -177,7 +181,7 @@ class Supervisor:
         return out
 
     def _size_and_price(self, state: P1State) -> dict:
-        servers, summary = self._price(state["servers"], self._overrides(state))
+        servers, summary = self._price(state["servers"], self._overrides(state), set(state.get("excluded_ids") or []))
         return {"servers": servers, "finops": summary, "cloud": {"target_cloud": self.cfg.target_cloud,
                                                                  "source": "user-confirmed configuration"},
                 "progress": f"${summary['total_current_monthly']:,.0f} -> ${summary['total_aws_monthly']:,.0f}/month"}
@@ -213,7 +217,10 @@ class Supervisor:
         plan = res.to_dict()
         plan.pop("wave_of_server")
         plan.pop("group_of_server")
-        return {"servers": servers, "plan": plan, "replan": False,
+        # A reviewer's exclusion re-enters here; recompute the cost totals over the servers still in the plan.
+        summary = finops.summarize(servers, self.catalog, excluded)
+        summary["target_cloud"] = self.cfg.target_cloud
+        return {"servers": servers, "plan": plan, "replan": False, "finops": summary,
                 "progress": f"{len(res.wave_totals)} waves, {len(res.infeasible)} over-limit groups"
                             + (f", pilot {len(pilot)} servers" if self.cfg.pilot_wave else "")}
 
@@ -230,7 +237,8 @@ class Supervisor:
             early_ids=resolve_early_ids(servers, self.cfg),
             first_regular_wave=1 if state["plan"].get("pilot", {}).get("servers") else 0,
             require_finops=self.cfg.target_cloud == "AWS", config_confirmed=self.cfg.confirmed,
-            excluded_ids=set(state.get("excluded_ids") or []), catalog=self.catalog)
+            excluded_ids=set(state.get("excluded_ids") or []), catalog=self.catalog,
+            finops_summary=state.get("finops"), link=self.link)
         for v in report["violations"]:
             if v["id"] in approved:
                 v["severity"] = "approved"
@@ -305,7 +313,7 @@ class Supervisor:
                             f"({result['mode']})"}
 
     def _reprice(self, state: P1State) -> dict:
-        servers, summary = self._price(state["servers"], self._overrides(state))
+        servers, summary = self._price(state["servers"], self._overrides(state), set(state.get("excluded_ids") or []))
         return {"servers": servers, "finops": summary,
                 "progress": f"${summary['total_aws_monthly']:,.0f}/month after repair"}
 

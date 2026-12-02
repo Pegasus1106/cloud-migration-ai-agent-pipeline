@@ -471,14 +471,20 @@ def plan(run_id: str):
         d["early"] |= bool(s.get("Early_Related"))
         d["aws_monthly"] += float(s.get("AWS_Monthly_Cost") or 0)
     expl = (st.get("explanations") or {}).get("waves", {})
+    tt = ((st.get("validation") or {}).get("checks") or {}).get("transfer_time") or {}
+    tt_wave = {r["wave"]: r for r in tt.get("waves", [])}
     wave_list = []
     for w in sorted(waves):
         d = waves[w]
         e = expl.get(str(w)) or expl.get(w) or {}
+        t = tt_wave.get(w, {})
         wave_list.append({**d, "apps": sorted(a for a in d["apps"] if a), "gb": round(d["gb"], 1),
                           "aws_monthly": round(d["aws_monthly"], 2), "over_limit": d["gb"] > limit + 1e-6,
-                          "explanation": e.get("text"), "explanation_source": e.get("source")})
+                          "explanation": e.get("text"), "explanation_source": e.get("source"),
+                          "transfer_hours": t.get("hours"), "fits_window": t.get("fits_window"),
+                          "preseed_gb": t.get("preseed_gb")})
     return {"run_id": run_id, "config": st["config"], "limit_gb": limit, "summary": _summary(h), "waves": wave_list,
+            "transfer_time": {k: v for k, v in tt.items() if k != "waves"} or None,
             "servers": json.loads(json.dumps(rows, default=str)), "edges": st["edges"],
             "graph_stats": {k: v for k, v in (st.get("graph_stats") or {}).items() if k not in ("cycles",)},
             "cycles": (st.get("graph_stats") or {}).get("cycles", [])[:20],

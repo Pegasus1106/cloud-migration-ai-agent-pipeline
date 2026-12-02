@@ -31,6 +31,7 @@ PREFIX = "/migration-planner"
 STATE = Path(__file__).resolve().parent / ".deploy-state.json"
 TAGS = [{"Key": "Project", "Value": "migration-planner"}]
 BUNDLE_PATHS = ["Dockerfile", "requirements-web.txt", "run_p1.py", "p1", "web", "data"]
+AMI_PARAM = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 # Claude models need Anthropic's one-time use-case form in this account; hide them until it is submitted.
 DEFAULT_BLOCKED = "bedrock:us.anthropic.claude-haiku-4-5-20251001-v1:0,bedrock:us.anthropic.claude-sonnet-4-6"
 
@@ -111,6 +112,16 @@ def network(ec2) -> tuple[str, str]:
     return vpc, subs[0]["SubnetId"]
 
 
+def pick_ami(ec2, ssm, instance_id: str | None) -> str:
+    """The running instance's AMI on updates (a different AMI would replace the server); the latest AL2023 on create."""
+    if instance_id:
+        try:
+            return ec2.describe_instances(InstanceIds=[instance_id])["Reservations"][0]["Instances"][0]["ImageId"]
+        except (ClientError, IndexError, KeyError):
+            pass
+    return ssm.get_parameter(Name=AMI_PARAM)["Parameter"]["Value"]
+
+
 def stack_outputs(cfn) -> dict | None:
     try:
         st = cfn.describe_stacks(StackName=STACK)["Stacks"][0]
@@ -153,7 +164,9 @@ def wait_health(url: str, code: str, minutes: int = 20) -> dict:
 
 def redeploy(ssm, instance_id: str, bucket: str, key: str, region: str) -> None:
     log("updating the running instance through SSM Run Command…")
-    cmd = (f"aws s3 cp --region {region} s3://{bucket}/deploy/server_setup.sh /opt/planner/server_setup.sh && "
+    # A freshly launched instance is still running its first-boot setup (dnf, docker build); wait for it to finish.
+    cmd = ("cloud-init status --wait > /dev/null 2>&1 || true; "
+           f"aws s3 cp --region {region} s3://{bucket}/deploy/server_setup.sh /opt/planner/server_setup.sh && "
            f"bash /opt/planner/server_setup.sh {bucket} {key} {PREFIX} {region}")
     r = ssm.send_command(InstanceIds=[instance_id], DocumentName="AWS-RunShellScript",
                          Parameters={"commands": [cmd], "executionTimeout": ["1800"]}, TimeoutSeconds=600)
@@ -214,7 +227,8 @@ def main() -> int:
         "com.amazonaws.global.cloudfront.origin-facing"]}])["PrefixLists"][0]["PrefixListId"]
     params = {"BundleBucket": bucket, "BundleKey": key, "OriginSecret": vals["origin-secret"],
               "CloudFrontPrefixList": plist, "VpcId": vpc, "SubnetId": subnet, "InstanceType": a.instance_type,
-              "ParamPrefix": PREFIX, **lookup_policies(cf)}
+              "ParamPrefix": PREFIX, "AmiId": pick_ami(ec2, ssm, (existing or {}).get("InstanceId")),
+              **lookup_policies(cf)}
     body = (ROOT / "deploy" / "cloudformation.yml").read_text(encoding="utf-8")
     cfn_params = [{"ParameterKey": k, "ParameterValue": v} for k, v in params.items()]
 

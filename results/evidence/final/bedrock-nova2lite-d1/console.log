@@ -1,0 +1,51 @@
+LLM: bedrock:us.amazon.nova-2-lite-v1:0
+Loaded 50 servers, 38 dependencies from data/sample.csv
+
+Constraint Agent: Your migration plan is ready for confirmation:
+
+- **Target cloud:** AWS (us-east-1)
+- **Wave limits:** 3 TB per wave (3000 GB)
+- **Early apps:** CRM (580 GB) + Payment Gateway (2150 GB) = **2820 GB total**
+- **Pilot wave:** Wave 0 will contain up to 5 servers and 1500 GB for low-risk testing
+- **Honor existing flags:** Yes (servers SRV-008, SRV-009, SRV-048, SRV-049 will also be moved early)
+
+No warnings detected. Please confirm to proceed with this configuration.
+
+Proposed configuration:
+{
+  "max_transfer_gb": 3000.0,
+  "target_cloud": "AWS",
+  "region": "us-east-1",
+  "honor_early_migration_flags": true,
+  "early_server_ids": [],
+  "early_app_names": [
+    "CRM",
+    "Payment_Gateway"
+  ],
+  "pilot_wave": true,
+  "pilot_max_servers": 5,
+  "pilot_max_gb": 1500.0,
+  "notes": "",
+  "source_request": "Keep each wave under 3 TB, move the CRM and payment gateway apps early, and start with a small low-risk pilot wave"
+}
+  [   done] Discovery & data quality       50 servers, 38 dependencies, 3 incomplete records
+  [   done] Dependency graph (Neo4j GDS)   19 portfolios, 3 cycles, 4 oversized (networkx-fallback)
+  [   done] Sizing & FinOps                $37,533 -> $9,984/month
+  [   done] Risk scoring                   High 34, Low 13, Medium 3
+  [   done] Wave planning                  11 waves, 4 over-limit groups, pilot 4 servers
+  [   done] Validation                     9 blocking violations, 7 items for review
+  [   done] Repair Agent                   round 1: 5 resized, 0 escalated (llm)
+  [   done] Re-pricing                     $13,068/month after repair
+  [   done] Validation                     4 blocking violations, 7 items for review
+  [   done] Review drafting                7 items drafted for the reviewer
+  [   done] Human review                   7 decisions recorded (auto-policy)
+  [   done] Validation                     0 blocking violations, 0 items for review
+  [   done] Explanations                   explanations verified
+  [   done] Export                         status=ready_for_approval; files in runs\bedrock-nova2lite-d1
+
+Status: ready_for_approval  
+Waves 11 | dependencies split 14/38 | utilization 92.4% | over-limit waves 4 (approved 4) | undersized 0 | early on time 100.0%
+Cost $37,533 -> $13,068/month (AWS compute estimate)
+Agents: 16 LLM calls, 13 tool calls (0 errors), 0 fallbacks, 41,720 tokens
+Outputs: runs\bedrock-nova2lite-d1
+exit=0

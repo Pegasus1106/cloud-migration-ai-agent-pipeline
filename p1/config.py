@@ -48,4 +48,10 @@ LLM_MAX_RETRIES = int(os.environ.get("P1_LLM_MAX_RETRIES", "2"))
 
 DEFAULT_MAX_TRANSFER_GB = 3000.0
 REPAIR_MAX_ROUNDS = 3
+
+# Transfer-time model (p1/core/transfer.py): the link used for migration traffic and each wave's cutover window.
+DEFAULT_LINK_MBPS = float(os.environ.get("P1_LINK_MBPS", "1000"))
+DEFAULT_LINK_EFFICIENCY = float(os.environ.get("P1_LINK_EFFICIENCY", "0.8"))
+DEFAULT_DAILY_CAP_GB = float(os.environ["P1_DAILY_CAP_GB"]) if os.environ.get("P1_DAILY_CAP_GB") else None
+DEFAULT_CUTOVER_HOURS = float(os.environ.get("P1_CUTOVER_HOURS", "48"))
 TB_IN_GB = 1000.0

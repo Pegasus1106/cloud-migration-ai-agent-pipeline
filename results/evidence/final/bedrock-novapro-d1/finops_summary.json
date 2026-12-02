@@ -1,0 +1,16 @@
+{
+  "catalog_version": "2026-11-08-v2",
+  "region": "us-east-1",
+  "os_assumption": "Linux On-Demand",
+  "hours_per_month": 730,
+  "disclaimer": "Static snapshot for reproducible estimation only. Not a live AWS billing quote. Compute only: excludes EBS storage, data-transfer-out, backups, support, and OS/database license charges (Windows Server and SQL Server workloads are flagged per server because their license cost is NOT included).",
+  "servers_priced": 50,
+  "servers_unpriced": [],
+  "total_current_monthly": 37533.0,
+  "total_aws_monthly": 13067.63,
+  "total_savings_monthly": 24465.37,
+  "savings_pct": 65.2,
+  "rightsized_total_aws_monthly": 12271.33,
+  "servers_with_license_not_included": 20,
+  "target_cloud": "AWS"
+}

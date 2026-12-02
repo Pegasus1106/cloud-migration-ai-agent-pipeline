@@ -1,0 +1,423 @@
+{
+  "max_transfer_gb": 3000.0,
+  "wave_totals_gb": {
+    "0": 1000.0,
+    "1": 2970.0,
+    "2": 3000.0,
+    "3": 45000.0,
+    "4": 3000.0,
+    "5": 5000.0,
+    "6": 5000.0,
+    "7": 2890.0,
+    "8": 4000.0,
+    "9": 2000.0,
+    "10": 2000.0
+  },
+  "infeasible_groups": [
+    {
+      "group_id": "SCC:SRV-040",
+      "members": [
+        "SRV-040",
+        "SRV-041",
+        "SRV-042"
+      ],
+      "total_gb": 45000.0,
+      "wave": 3
+    },
+    {
+      "group_id": "SCC:SRV-018",
+      "members": [
+        "SRV-018"
+      ],
+      "total_gb": 5000.0,
+      "wave": 5
+    },
+    {
+      "group_id": "SCC:SRV-019",
+      "members": [
+        "SRV-019"
+      ],
+      "total_gb": 5000.0,
+      "wave": 6
+    },
+    {
+      "group_id": "SCC:SRV-037",
+      "members": [
+        "SRV-037"
+      ],
+      "total_gb": 4000.0,
+      "wave": 8
+    }
+  ],
+  "pilot": {
+    "enabled": true,
+    "servers": [
+      "SRV-001",
+      "SRV-002",
+      "SRV-003",
+      "SRV-032"
+    ],
+    "apps": [
+      "HR_Portal",
+      "QA_Tools"
+    ],
+    "reason": "",
+    "total_gb": 1000.0
+  },
+  "waves": {
+    "0": {
+      "wave": 0,
+      "servers": 4,
+      "total_transfer_gb": 1000.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 33,
+      "applications": {
+        "HR_Portal": 3,
+        "QA_Tools": 1
+      },
+      "hostnames": [
+        "hr-app-01",
+        "hr-db-01",
+        "hr-web-01",
+        "qa-sim-01"
+      ],
+      "early_requested_servers": 0,
+      "pilot": true,
+      "scheduling_reasons": [
+        "pilot wave: whole small, low-risk, isolated applications moved first to prove the process",
+        "keeps directly dependent servers together in the same wave"
+      ],
+      "high_risk_servers": 0,
+      "dependencies_inside_wave": 3,
+      "dependencies_to_later_waves": 0,
+      "dependencies_from_earlier_waves": 0,
+      "over_limit_indivisible_group": false,
+      "exception_approved": false,
+      "text": "Wave 0 moves 4 servers with a total transfer of 1000.0 GB, including the HR_Portal and QA_Tools applications. It is scheduled as the pilot wave to prove the process with whole, small, low-risk, isolated applications, and to keep directly dependent servers together.",
+      "source": "llm"
+    },
+    "1": {
+      "wave": 1,
+      "servers": 7,
+      "total_transfer_gb": 2970.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 99,
+      "applications": {
+        "Payment_Gateway": 2,
+        "CRM": 2,
+        "Corp_Blog": 2,
+        "SharePoint": 1
+      },
+      "hostnames": [
+        "blog-db-01",
+        "blog-wp-01",
+        "crm-db-01",
+        "crm-web-01",
+        "pay-app-01",
+        "pay-db-01",
+        "sp-web-01"
+      ],
+      "early_requested_servers": 6,
+      "pilot": false,
+      "scheduling_reasons": [
+        "holds early-migration requests and the servers that call them (highest priority)",
+        "keeps directly dependent servers together in the same wave",
+        "remaining capacity filled by priority: lower risk first, then higher projected savings"
+      ],
+      "high_risk_servers": 4,
+      "dependencies_inside_wave": 3,
+      "dependencies_to_later_waves": 1,
+      "dependencies_from_earlier_waves": 0,
+      "over_limit_indivisible_group": false,
+      "exception_approved": false,
+      "text": "Wave 1 moves 7 servers with a total transfer of 2970.0 GB, including the Payment_Gateway, CRM, Corp_Blog, and SharePoint applications. It is scheduled to hold early-migration requests and keep directly dependent servers together, with remaining capacity filled by priority: lower risk first, then higher projected savings.",
+      "source": "llm"
+    },
+    "2": {
+      "wave": 2,
+      "servers": 9,
+      "total_transfer_gb": 3000.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 100,
+      "applications": {
+        "Active_Directory": 2,
+        "BI_Analytics": 2,
+        "SharePoint": 2,
+        "ERP_System": 1,
+        "Med_Records": 1,
+        "Jira": 1
+      },
+      "hostnames": [
+        "ad-dc-01",
+        "ad-dc-02",
+        "bi-etl-01",
+        "bi-etl-02",
+        "erp-web-02",
+        "jira-server-01",
+        "med-app-02",
+        "sp-app-01",
+        "sp-db-01"
+      ],
+      "early_requested_servers": 0,
+      "pilot": false,
+      "scheduling_reasons": [
+        "continues applications whose calling servers moved in earlier waves",
+        "keeps directly dependent servers together in the same wave",
+        "remaining capacity filled by priority: lower risk first, then higher projected savings"
+      ],
+      "high_risk_servers": 4,
+      "dependencies_inside_wave": 3,
+      "dependencies_to_later_waves": 6,
+      "dependencies_from_earlier_waves": 1,
+      "over_limit_indivisible_group": false,
+      "exception_approved": false,
+      "text": "Wave 2 moves 9 servers with a total transfer of 3000.0 GB, including the Active_Directory, BI_Analytics, SharePoint, ERP_System, Med_Records, and Jira applications. It is scheduled to continue applications whose calling servers moved in earlier waves and to keep directly dependent servers together, with remaining capacity filled by priority: lower risk first, then higher projected savings.",
+      "source": "llm"
+    },
+    "3": {
+      "wave": 3,
+      "servers": 3,
+      "total_transfer_gb": 45000.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 100,
+      "applications": {
+        "Data_Warehouse": 3
+      },
+      "hostnames": [
+        "dw-master-01",
+        "dw-node-01",
+        "dw-node-02"
+      ],
+      "early_requested_servers": 0,
+      "pilot": false,
+      "scheduling_reasons": [
+        "one indivisible dependency group larger than the wave limit, so it is placed alone",
+        "continues applications whose calling servers moved in earlier waves",
+        "keeps directly dependent servers together in the same wave"
+      ],
+      "high_risk_servers": 0,
+      "dependencies_inside_wave": 4,
+      "dependencies_to_later_waves": 0,
+      "dependencies_from_earlier_waves": 2,
+      "over_limit_indivisible_group": true,
+      "exception_approved": true,
+      "text": "Wave 3 moves 3 servers with a total transfer of 45000.0 GB, including the Data_Warehouse application. It is scheduled because it is an indivisible dependency group larger than the wave limit, to continue applications whose calling servers moved in earlier waves, and to keep directly dependent servers together.",
+      "source": "llm"
+    },
+    "4": {
+      "wave": 4,
+      "servers": 6,
+      "total_transfer_gb": 3000.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 100,
+      "applications": {
+        "ERP_System": 3,
+        "POC_Archived": 1,
+        "Jira": 1,
+        "File_Server": 1
+      },
+      "hostnames": [
+        "erp-app-01",
+        "erp-app-02",
+        "erp-web-01",
+        "jira-db-01",
+        "old-poc-01",
+        "util-filesrv-01"
+      ],
+      "early_requested_servers": 0,
+      "pilot": false,
+      "scheduling_reasons": [
+        "continues applications whose calling servers moved in earlier waves",
+        "keeps directly dependent servers together in the same wave",
+        "remaining capacity filled by priority: lower risk first, then higher projected savings"
+      ],
+      "high_risk_servers": 5,
+      "dependencies_inside_wave": 2,
+      "dependencies_to_later_waves": 2,
+      "dependencies_from_earlier_waves": 3,
+      "over_limit_indivisible_group": false,
+      "exception_approved": false,
+      "text": "Wave 4 moves 6 servers with a total transfer of 3000.0 GB, including the ERP_System, POC_Archived, Jira, and File_Server applications. It is scheduled to continue applications whose calling servers moved in earlier waves and to keep directly dependent servers together, with remaining capacity filled by priority: lower risk first, then higher projected savings.",
+      "source": "llm"
+    },
+    "5": {
+      "wave": 5,
+      "servers": 1,
+      "total_transfer_gb": 5000.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 100,
+      "applications": {
+        "ERP_System": 1
+      },
+      "hostnames": [
+        "erp-db-primary"
+      ],
+      "early_requested_servers": 0,
+      "pilot": false,
+      "scheduling_reasons": [
+        "one indivisible dependency group larger than the wave limit, so it is placed alone",
+        "continues applications whose calling servers moved in earlier waves"
+      ],
+      "high_risk_servers": 1,
+      "dependencies_inside_wave": 0,
+      "dependencies_to_later_waves": 1,
+      "dependencies_from_earlier_waves": 2,
+      "over_limit_indivisible_group": true,
+      "exception_approved": true,
+      "text": "Wave 5 moves 1 server with a total transfer of 5000.0 GB, including the ERP_System application. It is scheduled because it is an indivisible dependency group larger than the wave limit and to continue applications whose calling servers moved in earlier waves.",
+      "source": "llm"
+    },
+    "6": {
+      "wave": 6,
+      "servers": 1,
+      "total_transfer_gb": 5000.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 100,
+      "applications": {
+        "ERP_System": 1
+      },
+      "hostnames": [
+        "erp-db-standby"
+      ],
+      "early_requested_servers": 0,
+      "pilot": false,
+      "scheduling_reasons": [
+        "one indivisible dependency group larger than the wave limit, so it is placed alone",
+        "continues applications whose calling servers moved in earlier waves"
+      ],
+      "high_risk_servers": 1,
+      "dependencies_inside_wave": 0,
+      "dependencies_to_later_waves": 0,
+      "dependencies_from_earlier_waves": 1,
+      "over_limit_indivisible_group": true,
+      "exception_approved": true,
+      "text": "Wave 6 moves the ERP_System application on the erp-db-standby server. It is scheduled here because it is part of one indivisible dependency group larger than the wave limit, so it is placed alone and continues applications whose calling servers moved in earlier waves.",
+      "source": "llm"
+    },
+    "7": {
+      "wave": 7,
+      "servers": 16,
+      "total_transfer_gb": 2890.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 96,
+      "applications": {
+        "E-Commerce": 6,
+        "Med_Records": 3,
+        "Core_DNS": 2,
+        "ERP_Dev": 2,
+        "Unknown": 1,
+        "Exchange": 1,
+        "Web_Test": 1
+      },
+      "hostnames": [
+        "dev-erp-01",
+        "dev-erp-db",
+        "dns-01",
+        "dns-02",
+        "ecom-app-01",
+        "ecom-app-02",
+        "ecom-web-01",
+        "ecom-web-02",
+        "ecom-web-03",
+        "ecom-web-04",
+        "mail-exch-01",
+        "med-app-01"
+      ],
+      "early_requested_servers": 0,
+      "pilot": false,
+      "scheduling_reasons": [
+        "keeps directly dependent servers together in the same wave",
+        "remaining capacity filled by priority: lower risk first, then higher projected savings"
+      ],
+      "high_risk_servers": 16,
+      "dependencies_inside_wave": 9,
+      "dependencies_to_later_waves": 3,
+      "dependencies_from_earlier_waves": 0,
+      "over_limit_indivisible_group": false,
+      "exception_approved": false,
+      "text": "Wave 7 moves 16 servers with applications including E-Commerce, Med_Records, Core_DNS, ERP_Dev, Unknown, Exchange, and Web_Test. It is scheduled here to keep directly dependent servers together in the same wave and to fill remaining capacity by priority: lower risk first, then higher projected savings.",
+      "source": "llm"
+    },
+    "8": {
+      "wave": 8,
+      "servers": 1,
+      "total_transfer_gb": 4000.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 100,
+      "applications": {
+        "Med_Records": 1
+      },
+      "hostnames": [
+        "med-db-01"
+      ],
+      "early_requested_servers": 0,
+      "pilot": false,
+      "scheduling_reasons": [
+        "one indivisible dependency group larger than the wave limit, so it is placed alone",
+        "continues applications whose calling servers moved in earlier waves"
+      ],
+      "high_risk_servers": 1,
+      "dependencies_inside_wave": 0,
+      "dependencies_to_later_waves": 0,
+      "dependencies_from_earlier_waves": 2,
+      "over_limit_indivisible_group": true,
+      "exception_approved": true,
+      "text": "Wave 8 moves the Med_Records application on the med-db-01 server. It is scheduled here because it is part of one indivisible dependency group larger than the wave limit, so it is placed alone and continues applications whose calling servers moved in earlier waves.",
+      "source": "llm"
+    },
+    "9": {
+      "wave": 9,
+      "servers": 1,
+      "total_transfer_gb": 2000.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 67,
+      "applications": {
+        "E-Commerce": 1
+      },
+      "hostnames": [
+        "ecom-db-primary"
+      ],
+      "early_requested_servers": 0,
+      "pilot": false,
+      "scheduling_reasons": [
+        "continues applications whose calling servers moved in earlier waves",
+        "remaining capacity filled by priority: lower risk first, then higher projected savings"
+      ],
+      "high_risk_servers": 1,
+      "dependencies_inside_wave": 0,
+      "dependencies_to_later_waves": 1,
+      "dependencies_from_earlier_waves": 2,
+      "over_limit_indivisible_group": false,
+      "exception_approved": false,
+      "text": "Wave 9 moves the E-Commerce application on the ecom-db-primary server. It is scheduled here to continue applications whose calling servers moved in earlier waves and to fill remaining capacity by priority: lower risk first, then higher projected savings.",
+      "source": "llm"
+    },
+    "10": {
+      "wave": 10,
+      "servers": 1,
+      "total_transfer_gb": 2000.0,
+      "limit_gb": 3000.0,
+      "utilization_pct": 67,
+      "applications": {
+        "E-Commerce": 1
+      },
+      "hostnames": [
+        "ecom-db-replica"
+      ],
+      "early_requested_servers": 0,
+      "pilot": false,
+      "scheduling_reasons": [
+        "continues applications whose calling servers moved in earlier waves",
+        "remaining capacity filled by priority: lower risk first, then higher projected savings"
+      ],
+      "high_risk_servers": 1,
+      "dependencies_inside_wave": 0,
+      "dependencies_to_later_waves": 0,
+      "dependencies_from_earlier_waves": 1,
+      "over_limit_indivisible_group": false,
+      "exception_approved": false,
+      "text": "Wave 10 moves the E-Commerce application on the ecom-db-replica server. It is scheduled here to continue applications whose calling servers moved in earlier waves and to fill remaining capacity by priority: lower risk first, then higher projected savings.",
+      "source": "llm"
+    }
+  }
+}

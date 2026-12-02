@@ -24,6 +24,16 @@ class RunConfig(BaseModel):
                              description="Reserve wave 0 for a small low-risk, isolated pilot.")
     pilot_max_servers: int = Field(default=5, ge=1, le=50)
     pilot_max_gb: float = Field(default=1500.0, gt=0)
+    # Transfer-time model (p1/core/transfer.py); defaults come from P1_LINK_MBPS, P1_LINK_EFFICIENCY,
+    # P1_DAILY_CAP_GB and P1_CUTOVER_HOURS.
+    link_mbps: float = Field(default=config.DEFAULT_LINK_MBPS, gt=0, le=400_000,
+                             description="Network bandwidth available for migration traffic, in Mbps.")
+    link_efficiency: float = Field(default=config.DEFAULT_LINK_EFFICIENCY, gt=0, le=1,
+                                   description="Share of the bandwidth a transfer achieves (overhead, contention).")
+    daily_cap_gb: float | None = Field(default=config.DEFAULT_DAILY_CAP_GB, gt=0,
+                                       description="Optional limit on data moved per day, in GB.")
+    cutover_window_hours: float = Field(default=config.DEFAULT_CUTOVER_HOURS, gt=0, le=24 * 31,
+                                        description="Hours available to move one wave's data.")
     notes: str = ""
     source_request: str = ""
     confirmed: bool = False

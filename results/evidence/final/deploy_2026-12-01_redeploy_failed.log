@@ -1,0 +1,27 @@
+[18:10:15] uploaded bundle s3://migration-planner-artifacts-<account-id>-us-east-1/bundles/app-20261202-011014.tgz (1.6 MB)
+[18:10:19] waiting for stack update (CloudFront takes ~5-10 min)…
+[18:11:22] updating the running instance through SSM Run Command…
+Completed 2.9 KiB/2.9 KiB (82.9 KiB/s) with 1 file(s) remainingdownload: s3://migration-planner-artifacts-<account-id>-us-east-1/deploy/server_setup.sh to ../../opt/planner/server_setup.sh
+== 2026-12-02T01:11:24+00:00 deploying s3://migration-planner-artifacts-<account-id>-us-east-1/bundles/app-20261202-011014.tgz
+Last metadata expiration check: 0:00:20 ago on Wed Dec  2 01:11:05 2026.
+Dependencies resolved.
+================================================================================
+ Package      Architecture Version                      Repository         Size
+================================================================================
+Installing:
+ docker       x86_64       25.0.18-1.amzn2023.0.4       amazonlinux        49 M
+Transaction Summary
+================================================================================
+Install  1 Package
+Total size: 49 M
+Installed size: 191 M
+Downloading Packages:
+[SKIPPED] docker-25.0.18-1.amzn2023.0.4.x86_64.rpm: Already downloaded         
+Running transaction check
+Waiting for process with pid 2099 to finish.
+The downloaded packages were saved in cache until the next successful transaction.
+You can remove cached packages by executing 'dnf clean packages'.
+[Errno 2] No such file or directory: '/var/cache/dnf/amazonlinux-601265262cb9eefb/packages/docker-25.0.18-1.amzn2023.0.4.x86_64.rpm'
+failed to run commands: exit status 1
+Redeploy Failed
+[exited with code 0]

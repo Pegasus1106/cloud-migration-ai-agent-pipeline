@@ -1,0 +1,164 @@
+{
+  "label": "bedrock-novapro-d1",
+  "checks": {
+    "schema": {
+      "missing_columns": [],
+      "rows": 50,
+      "servers_expected": 50,
+      "servers_with_wave": 50,
+      "missing_servers": [],
+      "excluded_servers": []
+    },
+    "dependency": {
+      "edges_checked": 38,
+      "violations": 0,
+      "examples": []
+    },
+    "transfer_volume": {
+      "max_transfer_gb": 3000.0,
+      "waves": 11,
+      "over_limit": [
+        {
+          "wave": 3,
+          "total_gb": 45000.0,
+          "status": "approved",
+          "group_id": "SCC:SRV-040"
+        },
+        {
+          "wave": 5,
+          "total_gb": 5000.0,
+          "status": "approved",
+          "group_id": "SCC:SRV-018"
+        },
+        {
+          "wave": 6,
+          "total_gb": 5000.0,
+          "status": "approved",
+          "group_id": "SCC:SRV-019"
+        },
+        {
+          "wave": 8,
+          "total_gb": 4000.0,
+          "status": "approved",
+          "group_id": "SCC:SRV-037"
+        }
+      ],
+      "wave_totals_gb": {
+        "0": 1000.0,
+        "1": 2970.0,
+        "2": 3000.0,
+        "3": 45000.0,
+        "4": 3000.0,
+        "5": 5000.0,
+        "6": 5000.0,
+        "7": 2890.0,
+        "8": 4000.0,
+        "9": 2000.0,
+        "10": 2000.0
+      }
+    },
+    "sizing": {
+      "undersized": 0,
+      "unsupported_sku": 0,
+      "examples": []
+    },
+    "finops": {
+      "servers_checked": 50,
+      "unsupported_cost_claims": 0
+    },
+    "risk": {
+      "column": "Risk_Level",
+      "with_risk": 50,
+      "total": 50
+    },
+    "early_migration": {
+      "requests": 6,
+      "feasible": 6,
+      "satisfied": 6,
+      "satisfied_pct": 100.0,
+      "mean_wave": 1.0,
+      "bound_wave": 2,
+      "details": [
+        {
+          "server_id": "SRV-004",
+          "wave": 1,
+          "closure_servers": 1,
+          "closure_gb": 150.0,
+          "feasible": true,
+          "satisfied": true,
+          "bound_wave": 2,
+          "reason": ""
+        },
+        {
+          "server_id": "SRV-005",
+          "wave": 1,
+          "closure_servers": 2,
+          "closure_gb": 2150.0,
+          "feasible": true,
+          "satisfied": true,
+          "bound_wave": 2,
+          "reason": ""
+        },
+        {
+          "server_id": "SRV-008",
+          "wave": 1,
+          "closure_servers": 1,
+          "closure_gb": 80.0,
+          "feasible": true,
+          "satisfied": true,
+          "bound_wave": 2,
+          "reason": ""
+        },
+        {
+          "server_id": "SRV-009",
+          "wave": 1,
+          "closure_servers": 2,
+          "closure_gb": 580.0,
+          "feasible": true,
+          "satisfied": true,
+          "bound_wave": 2,
+          "reason": ""
+        },
+        {
+          "server_id": "SRV-048",
+          "wave": 1,
+          "closure_servers": 1,
+          "closure_gb": 40.0,
+          "feasible": true,
+          "satisfied": true,
+          "bound_wave": 2,
+          "reason": ""
+        },
+        {
+          "server_id": "SRV-049",
+          "wave": 1,
+          "closure_servers": 2,
+          "closure_gb": 90.0,
+          "feasible": true,
+          "satisfied": true,
+          "bound_wave": 2,
+          "reason": ""
+        }
+      ]
+    }
+  },
+  "violations": [],
+  "blocking_count": 0,
+  "passed": true,
+  "metrics": {
+    "servers": 50,
+    "wave_count": 11,
+    "dependency_edges": 38,
+    "cross_wave_edges": 14,
+    "utilization_pct": 92.4,
+    "waves_over_limit": 4,
+    "over_limit_unreported": 0,
+    "over_limit_approved": 4,
+    "dependency_violations": 0,
+    "undersized": 0,
+    "early_satisfied_pct": 100.0,
+    "early_mean_wave": 1.0,
+    "risk_completeness_pct": 100.0,
+    "cross_wave_edge_pct": 36.8
+  }
+}

@@ -14,9 +14,11 @@ import networkx as nx
 import pandas as pd
 
 from p1.core import catalog as cat
+from p1.core import transfer as transfer_mod
 from p1.core.scheduler import cross_wave_edges, utilization_pct
 
 PRICE_TOLERANCE = 0.011
+SUMMARY_TOLERANCE = 0.05  # dollars; the summary and the row sums round differently by at most a few cents
 
 
 def _v(vid, category, severity, message, server_ids=(), repairable=False, needs_human=False, **extra):
@@ -75,7 +77,14 @@ def validate_plan(
     config_confirmed: bool | None = None,
     excluded_ids: set[str] | None = None,
     catalog: dict | None = None,
+    finops_summary: dict | None = None,
+    link: transfer_mod.LinkModel | None = None,
 ) -> dict:
+    """Check a plan against the success criteria.
+
+    `finops_summary` (optional) must match the totals of the active plan rows; `link` (optional) adds the
+    transfer-time check, which flags waves that cannot move within their cutover window as warnings.
+    """
     catalog = catalog or cat.load_catalog()
     approved = set(approved_exceptions or ())
     excluded = set(excluded_ids or ())
@@ -143,6 +152,20 @@ def validate_plan(
     checks["transfer_volume"] = {"max_transfer_gb": max_gb, "waves": len(totals), "over_limit": over_rows,
                                  "wave_totals_gb": {str(k): round(v, 1) for k, v in sorted(totals.items())}}
 
+    # ---- transfer time (warning only) ---------------------------------------
+    if link is not None:
+        tt = transfer_mod.estimate(dict(totals), link)
+        checks["transfer_time"] = tt
+        for r in tt["waves"]:
+            if not r["fits_window"]:
+                violations.append(_v(f"TIME:wave{r['wave']}", "transfer_time", "warning",
+                                     f"Wave {r['wave']} needs about {r['hours']:,.0f} h to move {r['transfer_gb']:,.0f} GB "
+                                     f"at {tt['effective_gb_per_hour']:,.0f} GB/h, longer than its "
+                                     f"{link.window_hours:,.0f} h cutover window; pre-seed about "
+                                     f"{r['preseed_gb']:,.0f} GB before the window opens",
+                                     sorted(members_of_wave[r["wave"]]), wave=r["wave"], hours=r["hours"],
+                                     preseed_gb=r["preseed_gb"]))
+
     # ---- sizing safety ------------------------------------------------------
     specs = cleaned.set_index(cleaned["Server_ID"].astype(str))[["Allocated_vCPU", "Allocated_RAM_GB"]]
     if "Target_Size" in plan.columns:
@@ -185,6 +208,23 @@ def validate_plan(
             for sid in bad:
                 violations.append(_v(f"PRICE:{sid}", "pricing", "blocking",
                                      f"{sid} has no catalog-backed AWS cost", [sid], repairable=True))
+        if finops_summary is not None:
+            # The reported totals must describe the same active inventory as the plan rows.
+            priced = active[active["AWS_Monthly_Cost"].notna()]
+            rows_aws = round(float(pd.to_numeric(priced["AWS_Monthly_Cost"], errors="coerce").fillna(0).sum()), 2)
+            rows_cur = (round(float(pd.to_numeric(priced["Current_Monthly_Cost"], errors="coerce").fillna(0).sum()), 2)
+                        if "Current_Monthly_Cost" in priced.columns else None)
+            sum_aws = float(finops_summary.get("total_aws_monthly") or 0)
+            sum_cur = float(finops_summary.get("total_current_monthly") or 0)
+            matches = (abs(rows_aws - sum_aws) <= SUMMARY_TOLERANCE
+                       and (rows_cur is None or abs(rows_cur - sum_cur) <= SUMMARY_TOLERANCE))
+            checks["finops"].update({"summary_aws_monthly": round(sum_aws, 2), "rows_aws_monthly": rows_aws,
+                                     "summary_current_monthly": round(sum_cur, 2), "rows_current_monthly": rows_cur,
+                                     "summary_matches_rows": matches})
+            if not matches:
+                violations.append(_v("COST_SUMMARY", "pricing", "blocking",
+                                     f"Cost summary (${sum_aws:,.2f}/month on AWS, ${sum_cur:,.2f} today) does not "
+                                     f"match the active plan rows (${rows_aws:,.2f} and ${rows_cur or 0:,.2f})"))
     else:
         checks["finops"] = {"skipped": "no AWS_Monthly_Cost column"}
 
@@ -236,6 +276,9 @@ def validate_plan(
     }
     m = metrics["dependency_edges"]
     metrics["cross_wave_edge_pct"] = round(100 * metrics["cross_wave_edges"] / m, 1) if m else None
+    if "transfer_time" in checks:
+        metrics["waves_over_window"] = len(checks["transfer_time"]["waves_over_window"])
+        metrics["longest_wave_hours"] = checks["transfer_time"]["longest_wave_hours"]
     blocking = [v for v in violations if v["severity"] == "blocking"]
     return {"label": label, "checks": checks, "violations": violations,
             "blocking_count": len(blocking), "passed": not blocking, "metrics": metrics}

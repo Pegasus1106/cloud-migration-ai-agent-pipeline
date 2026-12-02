@@ -1,0 +1,7 @@
+LLM: bedrock:us.anthropic.claude-haiku-4-5-20251001-v1:0
+Loaded 50 servers, 38 dependencies from data/sample.csv
+Traceback (most recent call last):
+  ... (LangGraph / langchain-aws frames trimmed) ...
+botocore.errorfactory.ResourceNotFoundException: An error occurred (ResourceNotFoundException) when calling the Converse operation: Model use case details have not been submitted for this account. Fill out the Anthropic use case details form before using the model. If you have already filled out the form, try again in 15 minutes.
+During task with name 'model' and id '8dfd1df2-12df-4551-38c6-ec68e1399243'
+exit=1

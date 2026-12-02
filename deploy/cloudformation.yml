@@ -16,9 +16,11 @@ Parameters:
   CachePolicyId: {Type: String, Description: Managed-CachingDisabled}
   OriginRequestPolicyId: {Type: String, Description: Managed-AllViewerExceptHostHeader}
   ResponseHeadersPolicyId: {Type: String, Description: Managed-SecurityHeadersPolicy}
-  LatestAmi:
-    Type: "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>"
-    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+  AmiId:
+    Type: "AWS::EC2::Image::Id"
+    Description: >-
+      Amazon Linux 2023 AMI. aws_deploy.py passes the latest one when it creates the stack and the running
+      instance's own AMI on updates, so a code redeploy never replaces the server.
 
 Conditions:
   IsUsEast1: !Equals [!Ref "AWS::Region", us-east-1]
@@ -72,7 +74,7 @@ Resources:
   Instance:
     Type: AWS::EC2::Instance
     Properties:
-      ImageId: !Ref LatestAmi
+      ImageId: !Ref AmiId
       InstanceType: !Ref InstanceType
       IamInstanceProfile: !Ref InstanceProfile
       SubnetId: !Ref SubnetId

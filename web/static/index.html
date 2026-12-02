@@ -1,47 +1,390 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Migration Planner · Agentic Cloud Migration</title>
-  <meta name="description" content="AI agents + verified tools turn a server inventory into a validated, explained AWS migration plan.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23101554'/%3E%3Cpath d='M7 17h10a3.5 3.5 0 0 0 .6-6.9A5 5 0 0 0 7.9 9 3.8 3.8 0 0 0 7 17z' fill='%235eead4'/%3E%3C/svg%3E">
+  <title>CloMap · Agentic Cloud Migration Planner</title>
+  <meta name="description" content="CloMap turns a server inventory and a plain-English request into a validated, explained AWS migration plan: dependency-safe waves, right-sized instances, cost estimates and a risk level for every server.">
+  <meta name="theme-color" content="#f5f5f7">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="assets/favicon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem("clomap.theme") || "light"; } catch (e) { /* default light */ }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=6.2">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#22d3c5"/><path d="M7 17h10a3.5 3.5 0 0 0 .6-6.9A5 5 0 0 0 7.9 9 3.8 3.8 0 0 0 7 17z" fill="#0b1026"/></svg>
-      <div><b>Migration Planner</b><span>Agentic cloud migration · AWS</span></div>
-    </div>
-    <div class="topbar-right">
-      <span id="model-badge" class="badge badge-muted">connecting…</span>
-      <span id="graph-badge" class="badge badge-muted hide-sm"></span>
-      <a class="toplink hide-sm" href="api/docs" target="_blank" rel="noopener">API</a>
+  <a class="skip" href="#planner">Skip to the planner</a>
+
+  <header class="site-head">
+    <div class="wrap head-in">
+      <a class="brand" href="#top" aria-label="CloMap, back to top">
+        <img class="brand-mark" src="assets/clomap-mark.png" data-light-src="assets/clomap-mark.png" data-dark-src="assets/clomap-mark-reversed.png" alt="" width="45" height="30">
+        <span class="brand-name">CloMap</span>
+      </a>
+      <nav class="head-nav" aria-label="Sections">
+        <a class="hide-sm" href="#planner">Planner</a>
+        <a class="hide-sm" href="#why">Why CloMap</a>
+        <a class="hide-md" href="#how">How it works</a>
+        <a class="hide-md" href="#results">Results</a>
+        <a class="hide-md" href="#team">Team</a>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path class="i-moon" d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><g class="i-sun" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="3.4"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></g></svg>
+        </button>
+        <button class="btn btn-primary btn-sm" type="button" data-start>Launch planner</button>
+      </nav>
     </div>
   </header>
 
-  <div class="shell">
-    <nav class="steps" id="steps" aria-label="Workflow steps"></nav>
-    <main id="view" class="view" tabindex="-1"></main>
-  </div>
+  <main id="top">
+    <!-- ======================================================================= hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-copy">
+        <p class="eyebrow"><span class="new">New</span>Agentic migration planning on Amazon Bedrock</p>
+        <h1 id="hero-title">Migration waves, planned by agents and checked by code.</h1>
+        <p class="lead">Upload a server inventory and describe your constraints in plain English. CloMap returns an AWS migration
+          plan with dependency-safe waves, right-sized instances, cost estimates and a risk level for every server.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" type="button" data-start>Launch the planner</button>
+          <a class="btn btn-outline btn-lg" href="#how">How it works</a>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <div class="hero-visual" aria-hidden="true">
+          <!-- layer 1: on-premises estate -->
+          <svg class="layer layer-estate" data-depth="0.03" viewBox="0 0 1040 450">
+            <rect class="panel" x="20" y="20" width="300" height="410" rx="18"/>
+            <text class="lbl" x="44" y="56">On-premises estate</text>
+            <text class="meta" x="44" y="76">50 servers · 38 dependencies</text>
+            <g class="units">
+              <g><rect x="44" y="92" width="252" height="26" rx="7"/><circle class="rk-Low" cx="60" cy="105" r="4"/><text x="74" y="109">hr-web-01</text></g>
+              <g><rect x="44" y="124" width="252" height="26" rx="7"/><circle class="rk-Low" cx="60" cy="137" r="4"/><text x="74" y="141">hr-app-01</text></g>
+              <g><rect x="44" y="156" width="252" height="26" rx="7"/><circle class="rk-Low" cx="60" cy="169" r="4"/><text x="74" y="173">hr-db-01</text></g>
+              <g><rect x="44" y="188" width="252" height="26" rx="7"/><circle class="rk-High" cx="60" cy="201" r="4"/><text x="74" y="205">pay-app-01</text></g>
+              <g><rect x="44" y="220" width="252" height="26" rx="7"/><circle class="rk-High" cx="60" cy="233" r="4"/><text x="74" y="237">pay-db-01</text></g>
+              <g><rect x="44" y="252" width="252" height="26" rx="7"/><circle class="rk-High" cx="60" cy="265" r="4"/><text x="74" y="269">crm-web-01</text></g>
+              <g><rect x="44" y="284" width="252" height="26" rx="7"/><circle class="rk-High" cx="60" cy="297" r="4"/><text x="74" y="301">crm-db-01</text></g>
+              <g><rect x="44" y="316" width="252" height="26" rx="7"/><circle class="rk-High" cx="60" cy="329" r="4"/><text x="74" y="333">erp-web-02</text></g>
+              <g><rect x="44" y="348" width="252" height="26" rx="7"/><circle class="rk-Medium" cx="60" cy="361" r="4"/><text x="74" y="365">dw-master-01</text></g>
+              <g><rect x="44" y="380" width="252" height="26" rx="7"/><circle class="rk-Medium" cx="60" cy="393" r="4"/><text x="74" y="397">dw-node-01</text></g>
+            </g>
+            <!-- one bracket per wave: these servers move together -->
+            <g class="groups"><path d="M301 97h6v80h-6"/><path d="M301 193h6v112h-6"/><path d="M301 321h6v16h-6"/><path d="M301 353h6v48h-6"/></g>
+          </svg>
+          <!-- layer 2: migration paths -->
+          <svg class="layer layer-paths" data-depth="0.06" viewBox="0 0 1040 450">
+            <defs><marker id="hv-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8z" class="arrow"/></marker>
+              <marker id="hv-arrow-x" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8z" class="arrow exc"/></marker></defs>
+            <g class="paths">
+              <path d="M314 137H400C440 137 440 111 480 111H550" marker-end="url(#hv-arrow)"/>
+              <path d="M314 249H400C440 249 440 199 480 199H550" marker-end="url(#hv-arrow)"/>
+              <path d="M314 329H400C440 329 440 287 480 287H550" marker-end="url(#hv-arrow)"/>
+              <path class="exc" d="M314 377H400C440 377 440 375 480 375H550" marker-end="url(#hv-arrow-x)"/>
+            </g>
+            <g class="meta"><text x="338" y="129">wave 0</text><text x="338" y="241">wave 1</text><text x="338" y="321">wave 2</text><text x="338" y="369">wave 3</text></g>
+          </svg>
+          <!-- layer 3: target region with wave lanes -->
+          <svg class="layer layer-region" data-depth="0.045" viewBox="0 0 1040 450">
+            <rect class="panel" x="560" y="20" width="460" height="410" rx="18"/>
+            <text class="lbl" x="584" y="56">AWS · us-east-1</text>
+            <text class="meta" x="996" y="56" text-anchor="end">vpc 10.0.0.0/16</text>
+            <g class="lanes">
+              <g><rect class="lane" x="584" y="72" width="412" height="78" rx="12"/>
+                <text class="lane-t" x="600" y="96">Wave 0 · pilot</text><text class="meta" x="980" y="96" text-anchor="end">1.0 / 3.0 TB</text>
+                <rect class="cap" x="600" y="106" width="380" height="5" rx="2.5"/><rect class="cap-f" x="600" y="106" width="127" height="5" rx="2.5"/>
+                <g class="chips"><rect x="600" y="120" width="82" height="21" rx="6"/><text x="609" y="135">hr-web-01</text>
+                  <rect x="688" y="120" width="82" height="21" rx="6"/><text x="697" y="135">hr-app-01</text>
+                  <rect x="776" y="120" width="76" height="21" rx="6"/><text x="785" y="135">hr-db-01</text>
+                  <rect x="858" y="120" width="82" height="21" rx="6"/><text x="867" y="135">qa-sim-01</text></g></g>
+              <g><rect class="lane" x="584" y="160" width="412" height="78" rx="12"/>
+                <text class="lane-t" x="600" y="184">Wave 1 · early</text><text class="meta" x="980" y="184" text-anchor="end">3.0 / 3.0 TB</text>
+                <rect class="cap" x="600" y="194" width="380" height="5" rx="2.5"/><rect class="cap-f" x="600" y="194" width="380" height="5" rx="2.5"/>
+                <g class="chips"><rect x="600" y="208" width="88" height="21" rx="6"/><text x="609" y="223">pay-app-01</text>
+                  <rect x="694" y="208" width="82" height="21" rx="6"/><text x="703" y="223">pay-db-01</text>
+                  <rect x="782" y="208" width="88" height="21" rx="6"/><text x="791" y="223">crm-web-01</text>
+                  <rect x="876" y="208" width="34" height="21" rx="6"/><text x="884" y="223">+4</text></g></g>
+              <g><rect class="lane" x="584" y="248" width="412" height="78" rx="12"/>
+                <text class="lane-t" x="600" y="272">Wave 2</text><text class="meta" x="980" y="272" text-anchor="end">3.0 / 3.0 TB</text>
+                <rect class="cap" x="600" y="282" width="380" height="5" rx="2.5"/><rect class="cap-f" x="600" y="282" width="380" height="5" rx="2.5"/>
+                <g class="chips"><rect x="600" y="296" width="76" height="21" rx="6"/><text x="609" y="311">ad-dc-01</text>
+                  <rect x="682" y="296" width="88" height="21" rx="6"/><text x="691" y="311">erp-web-02</text>
+                  <rect x="776" y="296" width="114" height="21" rx="6"/><text x="785" y="311">jira-server-01</text>
+                  <rect x="896" y="296" width="34" height="21" rx="6"/><text x="904" y="311">+6</text></g></g>
+              <g class="over"><rect class="lane" x="584" y="336" width="412" height="78" rx="12"/>
+                <text class="lane-t" x="600" y="360">Wave 3 · approved exception</text><text class="meta" x="980" y="360" text-anchor="end">45 TB</text>
+                <rect class="cap" x="600" y="370" width="380" height="5" rx="2.5"/><rect class="cap-f" x="600" y="370" width="380" height="5" rx="2.5"/>
+                <g class="chips"><rect x="600" y="384" width="100" height="21" rx="6"/><text x="609" y="399">dw-master-01</text>
+                  <rect x="706" y="384" width="88" height="21" rx="6"/><text x="715" y="399">dw-node-01</text>
+                  <rect x="800" y="384" width="88" height="21" rx="6"/><text x="809" y="399">dw-node-02</text></g></g>
+            </g>
+          </svg>
+        </div>
+        <p class="hero-note">Built on Amazon Bedrock, Neo4j and LangGraph.</p>
+      </div>
+    </section>
+
+    <!-- ======================================================================= planner workspace -->
+    <section id="planner" class="section planner" aria-labelledby="planner-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <h2 id="planner-title" class="headline"><span class="accent">Planner.</span> Plan a migration in minutes.</h2>
+            <p>Pick an inventory, describe your constraints, and decide only what the rules cannot.</p>
+          </div>
+          <div class="ws-status" id="ws-status" aria-live="polite">
+            <span class="chip-status" id="model-badge"><span class="dot"></span>connecting…</span>
+            <span class="chip-status hide-sm" id="graph-badge"><span class="dot"></span>graph</span>
+          </div>
+        </div>
+
+        <div class="console" id="console">
+          <div class="console-bar">
+            <div class="tabs" id="steps" role="tablist" aria-label="Planner steps"></div>
+            <div class="console-meta mono" id="console-meta"></div>
+          </div>
+          <div class="console-body" id="view" role="tabpanel" tabindex="-1" aria-live="off"></div>
+          <div class="console-foot">
+            <span class="small" id="console-foot-text">Nothing runs until you confirm the configuration.</span>
+            <span class="hint hide-sm">Use <kbd>←</kbd> <kbd>→</kbd> to move between tabs. Runs and chats expire after three hours.</span>
+            <button class="link-btn small" id="dodo-show" type="button" hidden style="align-self:flex-start">Show the Dodo</button>
+          </div>
+          <div class="dodo-dock" data-dodo-home><div class="dodo" id="dodo"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= why clomap (mission & motto) -->
+    <section id="why" class="section why" aria-labelledby="why-title">
+      <div class="wrap">
+        <h2 id="why-title" class="headline reveal"><span class="accent">Why CloMap.</span> Agents decide, code checks, people approve.</h2>
+        <div class="bento reveal">
+          <article class="tile tile-yellow tile-tall">
+            <p class="tile-eyebrow">Six AI agents</p>
+            <h3>Agents decide and explain.</h3>
+            <p>They read your request, choose from a fixed set of repair actions, draft review notes and explain every wave in
+              plain English.</p>
+            <div class="tile-media"><img src="assets/photos/team-laughing.jpg" alt="Three colleagues laughing together over a laptop in a meeting" loading="lazy" decoding="async"></div>
+            <button class="tile-plus" type="button" data-detail="agents" aria-label="More about the agents">+</button>
+          </article>
+          <article class="tile tile-purple">
+            <h3>Code computes and checks.</h3>
+            <p>Dependencies, instance sizes, prices, risk scores and the waves come from deterministic code. A validation gate
+              checks every rule before a plan is shown.</p>
+            <button class="tile-plus" type="button" data-detail="code" aria-label="More about the checks">+</button>
+          </article>
+          <article class="tile tile-lavender">
+            <h3>People approve.</h3>
+            <p>Nothing runs until you confirm the settings, and anything the rules cannot settle comes to you with a
+              recommendation.</p>
+            <button class="tile-plus" type="button" data-detail="people" aria-label="More about human review">+</button>
+          </article>
+          <article class="tile tile-white tile-tall">
+            <p class="tile-eyebrow new">New</p>
+            <h3>Live on Amazon Bedrock.</h3>
+            <p>Agents run on Amazon Bedrock behind CloudFront. A full plan for a 50-server inventory takes about 43 seconds.</p>
+            <div class="tile-media"><img src="assets/photos/datacenter.jpg" alt="An engineer with a laptop in a data center aisle" loading="lazy" decoding="async"></div>
+            <button class="tile-plus" type="button" data-detail="live" aria-label="More about the architecture">+</button>
+          </article>
+        </div>
+
+        <div class="feature reveal">
+          <div class="feature-copy">
+            <h2 class="headline small-h"><span class="accent">Made for migration teams.</span> One plan everyone can read.</h2>
+            <p>Planners, architects and application owners work from the same waves, costs and risks, with a record of every
+              decision and the reason behind it.</p>
+            <button class="btn btn-primary" type="button" data-start>Try the planner</button>
+          </div>
+          <div class="feature-media"><img src="assets/photos/high-five.jpg" alt="Two colleagues giving each other a high five at their desk" loading="lazy" decoding="async"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= how it works -->
+    <section id="how" class="section how" aria-labelledby="how-title">
+      <div class="wrap rail-head reveal">
+        <h2 id="how-title" class="headline"><span class="accent">How it works.</span> Six steps, start to finish.</h2>
+        <div class="rail-nav">
+          <button class="rail-btn" type="button" data-rail="-1" aria-label="Previous steps"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="rail-btn" type="button" data-rail="1" aria-label="Next steps"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </div>
+      <div class="rail" id="rail" tabindex="0" aria-label="How it works, six steps">
+        <article class="step-card">
+          <span class="num">01</span><h3>State the goal.</h3>
+          <p>Describe the migration in plain English: “Keep each wave under 3 TB, move CRM early, start with a pilot.”</p>
+          <div class="media"><img src="assets/photos/engineers.jpg" alt="Two engineers reviewing work at a computer" loading="lazy" decoding="async"></div>
+        </article>
+        <article class="step-card">
+          <span class="num">02</span><h3>The agent proposes settings.</h3>
+          <p>The Constraint Agent finds the applications and servers you named in the inventory, and asks when a request is
+            ambiguous.</p>
+          <div class="snippet" aria-hidden="true"><div class="s-bubble s-user">Move CRM early and keep waves under 3 TB.</div>
+            <div class="s-bubble s-bot">Found CRM: 2 servers. Wave limit 3,000 GB. Please confirm.</div></div>
+        </article>
+        <article class="step-card">
+          <span class="num">03</span><h3>You confirm.</h3>
+          <p>Nothing is planned until you confirm the wave limit, target cloud, early moves and pilot wave.</p>
+          <div class="snippet" aria-hidden="true"><div class="s-row"><span>Wave limit</span><b>3,000 GB</b></div>
+            <div class="s-row"><span>Target</span><b>AWS</b></div><div class="s-row"><span>Early</span><b>CRM, Payment_Gateway</b></div>
+            <div class="s-row"><span>Pilot wave</span><span class="s-switch"></span></div></div>
+        </article>
+        <article class="step-card">
+          <span class="num">04</span><h3>Code builds the plan.</h3>
+          <p>A dependency graph in Neo4j, instance sizes and prices, a risk score for every server, and the waves themselves.</p>
+          <div class="media"><img src="assets/photos/racks.jpg" alt="Server racks with network cabling in a data center" loading="lazy" decoding="async"></div>
+        </article>
+        <article class="step-card">
+          <span class="num">05</span><h3>Every rule is checked.</h3>
+          <p>Undersized servers go to the Repair Agent. Anything else that fails comes to you with options and a
+            recommendation.</p>
+          <div class="snippet" aria-hidden="true">
+            <div class="s-row"><span><span class="rdot rk-Low"></span>Dependency order</span><b>0 violations</b></div>
+            <div class="s-row"><span><span class="rdot rk-Medium"></span>Wave limit</span><b>4 exceptions</b></div>
+            <div class="s-row"><span><span class="rdot rk-Low"></span>Instance fit</span><b>5 resized</b></div>
+            <div class="s-row"><span><span class="rdot rk-Low"></span>Early requests</span><b>100% on time</b></div></div>
+        </article>
+        <article class="step-card">
+          <span class="num">06</span><h3>Explain, export, approve.</h3>
+          <p>Each wave is explained with checked numbers. The plan ships with costs and a full audit trail for your approval.</p>
+          <div class="snippet" aria-hidden="true"><div class="s-bars"><i style="height:17%"></i><i style="height:50%"></i>
+            <i style="height:50%"></i><i class="o" style="height:100%"></i><i style="height:50%"></i><i class="o" style="height:83%"></i>
+            <i class="o" style="height:83%"></i><i style="height:48%"></i><i class="o" style="height:67%"></i><i style="height:33%"></i>
+            <i style="height:33%"></i></div><div class="s-approve"><span>11 waves, validated</span><span>Approve plan</span></div></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======================================================================= results -->
+    <section id="results" class="section results-sec" aria-labelledby="results-title">
+      <div class="wrap">
+        <h2 id="results-title" class="headline reveal"><span class="accent">Results.</span> Four portfolios, every rule checked.</h2>
+        <div class="table-card reveal">
+          <table class="tbl results-tbl">
+            <thead><tr><th scope="col">Requirement</th><th scope="col" class="num">CloMap</th><th scope="col" class="num">Greedy<span class="hide-sm"> baseline</span></th><th scope="col" class="num">LLM only</th></tr></thead>
+            <tbody>
+              <tr><td>Dependency violations</td><td class="num mono">0</td><td class="num mono">0</td><td class="num mono">0</td></tr>
+              <tr><td>Unreported waves over 3 TB</td><td class="num mono">0</td><td class="num mono">0</td><td class="num mono">8</td></tr>
+              <tr><td>Undersized or non-AWS instances</td><td class="num mono">0</td><td class="num mono">33</td><td class="num mono">218</td></tr>
+              <tr><td>Early-migration requests on time</td><td class="num mono">100%</td><td class="num mono">0–25%</td><td class="num mono">0%</td></tr>
+              <tr class="total"><td>Portfolios passing every rule</td><td class="num mono">4 of 4</td><td class="num mono">0 of 4</td><td class="num mono">0 of 4</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted results-note">Totals over four test portfolios with 263 servers.</p>
+      </div>
+    </section>
+
+    <!-- ======================================================================= team -->
+    <section id="team" class="section team" aria-labelledby="team-title">
+      <div class="wrap">
+        <h2 id="team-title" class="headline reveal"><span class="accent">Team.</span> The people behind CloMap.</h2>
+        <!-- Roles: type each person's role into the empty .member-role paragraph; it stays hidden while empty. -->
+        <ul class="team-grid reveal">
+          <li class="member">
+            <div class="photo"><img src="team-1.jpg" alt="Portrait of Chaitanya Muzumdar" width="520" height="650" loading="lazy" decoding="async"><span class="initials" aria-hidden="true">CM</span></div>
+            <div class="member-text"><h3>Chaitanya Muzumdar</h3><p class="member-role"></p></div>
+          </li>
+          <li class="member">
+            <div class="photo"><img src="team-2.jpg" alt="Portrait of Dhruvik Asmani" width="520" height="650" loading="lazy" decoding="async"><span class="initials" aria-hidden="true">DA</span></div>
+            <div class="member-text"><h3>Dhruvik Asmani</h3><p class="member-role"></p></div>
+          </li>
+          <li class="member">
+            <div class="photo"><img src="team-3.jpg" alt="Portrait of Tejas Uttare" width="520" height="650" loading="lazy" decoding="async"><span class="initials" aria-hidden="true">TU</span></div>
+            <div class="member-text"><h3>Tejas Uttare</h3><p class="member-role"></p></div>
+          </li>
+          <li class="member">
+            <div class="photo"><img src="team-4.jpg" alt="Portrait of Vraj Chaudhari" width="520" height="650" loading="lazy" decoding="async"><span class="initials" aria-hidden="true">VC</span></div>
+            <div class="member-text"><h3>Vraj Chaudhari</h3><p class="member-role"></p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div class="foot-brand">
+          <img class="brand-mark" src="assets/clomap-mark.png" data-light-src="assets/clomap-mark.png" data-dark-src="assets/clomap-mark-reversed.png" alt="" width="45" height="30">
+          <div><b>CloMap</b><span>Agentic cloud migration planning.</span></div>
+        </div>
+        <nav aria-label="Product"><h4>Product</h4><a href="#planner">Planner</a><a href="#why">Why CloMap</a><a href="#how">How it works</a><a href="#results">Results</a></nav>
+        <nav aria-label="Developers"><h4>Developers</h4><a href="api/docs" target="_blank" rel="noopener">API reference</a>
+          <a href="https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline" target="_blank" rel="noopener">Source code</a></nav>
+        <nav aria-label="Company"><h4>Company</h4><a href="#team">Team</a><a href="#top">Back to top</a></nav>
+      </div>
+      <div class="foot-bottom"><span>Copyright © 2026 CloMap. All rights reserved.</span><span>Plans are estimates; review them before you migrate.</span></div>
+    </div>
+  </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="tooltip" class="tooltip" role="tooltip"></div>
 
   <dialog id="auth-dialog" class="auth">
     <form method="dialog" id="auth-form">
-      <h2>Enter the access code</h2>
-      <p>This demo spends real AI credits, so it is protected by a short code shared at the poster.</p>
-      <input id="auth-code" type="password" autocomplete="off" placeholder="Access code" required>
-      <p id="auth-error" class="error-text"></p>
-      <button class="btn btn-primary" type="submit">Continue</button>
+      <h2>Access code</h2>
+      <p>Every run spends AI credits, so the planner asks for an access code. If you followed a shared link, it is
+        filled in for you.</p>
+      <label class="field-label" for="auth-code">Code</label>
+      <input class="input mono" id="auth-code" type="password" autocomplete="off" required>
+      <p id="auth-error" class="error-text" role="alert"></p>
+      <div class="row end"><button class="btn btn-secondary" type="button" id="auth-cancel">Cancel</button>
+        <button class="btn btn-primary" type="submit">Continue</button></div>
     </form>
   </dialog>
 
-  <script src="app.js" defer></script>
+  <dialog id="detail-dialog" class="detail" aria-labelledby="detail-title">
+    <button class="detail-close" type="button" aria-label="Close">×</button>
+    <div id="detail-body"></div>
+  </dialog>
+
+  <template id="detail-agents">
+    <p class="detail-eyebrow">Six AI agents</p><h3 id="detail-title">Agents decide and explain.</h3>
+    <dl class="detail-list">
+      <div><dt>Constraint Agent</dt><dd>Turns your request into settings, looks names up in the inventory, and asks when something is ambiguous.</dd></div>
+      <div><dt>Repair Agent</dt><dd>Resizes servers the sizing matrix made too small, using guarded tools only.</dd></div>
+      <div><dt>Review drafter</dt><dd>Summarizes each exception that needs a person and suggests an action.</dd></div>
+      <div><dt>Risk explainer</dt><dd>Explains each server's risk factors in plain English.</dd></div>
+      <div><dt>Wave explainer</dt><dd>Explains why each wave looks the way it does; every number is checked against the plan.</dd></div>
+      <div><dt>Ask the plan</dt><dd>Answers questions with read-only database queries and shows the rows it used.</dd></div>
+    </dl>
+  </template>
+  <template id="detail-code">
+    <p class="detail-eyebrow">Deterministic code</p><h3 id="detail-title">Code computes and checks.</h3>
+    <dl class="detail-list">
+      <div><dt>Dependency order</dt><dd>A server never moves before the servers it calls.</dd></div>
+      <div><dt>Wave limit</dt><dd>Each wave stays under the transfer limit unless a person approves an indivisible group.</dd></div>
+      <div><dt>Instance fit</dt><dd>Every server gets an AWS instance at least as large as it needs.</dd></div>
+      <div><dt>Early requests</dt><dd>Applications you asked to move early land in the earliest feasible wave.</dd></div>
+      <div><dt>Checked explanations</dt><dd>Every number and name an agent writes is compared with the plan before it is shown.</dd></div>
+    </dl>
+  </template>
+  <template id="detail-people">
+    <p class="detail-eyebrow">Human in the loop</p><h3 id="detail-title">People approve.</h3>
+    <dl class="detail-list">
+      <div><dt>Confirm the settings</dt><dd>Nothing runs until you confirm what the Constraint Agent proposed.</dd></div>
+      <div><dt>Decide the exceptions</dt><dd>Approve an over-limit group, acknowledge a data gap, exclude a server and re-plan, or reject the plan.</dd></div>
+      <div><dt>Approve the plan</dt><dd>Only a plan that passes every rule can be approved, and the approval is logged.</dd></div>
+      <div><dt>Audit every step</dt><dd>Each agent call, tool call and decision is recorded in the run's audit trail.</dd></div>
+    </dl>
+  </template>
+  <template id="detail-live">
+    <p class="detail-eyebrow">Architecture</p><h3 id="detail-title">Live on Amazon Bedrock.</h3>
+    <dl class="detail-list">
+      <div><dt>Amazon CloudFront</dt><dd>HTTPS at the edge, in front of an origin that only accepts CloudFront traffic.</dd></div>
+      <div><dt>Amazon EC2</dt><dd>The web app and Neo4j run as Docker containers on one instance.</dd></div>
+      <div><dt>Amazon Bedrock</dt><dd>The agents call Amazon Nova Pro through the server's IAM role; no keys are stored on the server.</dd></div>
+      <div><dt>Speed and cost</dt><dd>A full plan for a 50-server inventory takes about 43 seconds and about $0.03 of model usage.</dd></div>
+    </dl>
+  </template>
+
+  <noscript><p class="wrap">The planner needs JavaScript to run.</p></noscript>
+  <script src="dodo.js?v=6.2" defer></script>
+  <script src="app.js?v=6.2" defer></script>
 </body>
 </html>

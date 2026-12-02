@@ -1,0 +1,171 @@
+{
+  "run_id": "bedrock-novapro-d1",
+  "dataset": "data/sample.csv",
+  "status": "ready_for_approval",
+  "stop_reason": "",
+  "passed_validation": true,
+  "started_at": "2026-11-22T15:51:11",
+  "duration_sec": 43.1,
+  "config": {
+    "max_transfer_gb": 3000.0,
+    "target_cloud": "AWS",
+    "region": "us-east-1",
+    "honor_early_migration_flags": true,
+    "early_server_ids": [
+      "SRV-008",
+      "SRV-009",
+      "SRV-004",
+      "SRV-005"
+    ],
+    "early_app_names": [
+      "CRM",
+      "Payment_Gateway"
+    ],
+    "pilot_wave": true,
+    "pilot_max_servers": 5,
+    "pilot_max_gb": 1500.0,
+    "notes": "",
+    "source_request": "Keep each wave under 3 TB, move the CRM and payment gateway apps early, and start with a small low-risk pilot wave",
+    "confirmed": true,
+    "confirmed_by": "auto (--yes flag)"
+  },
+  "options": {
+    "review_mode": "auto",
+    "enable_repair": true,
+    "allow_same_wave": true,
+    "use_llm": true,
+    "model": "bedrock:us.amazon.nova-pro-v1:0",
+    "explain": true,
+    "use_neo4j": false,
+    "out_dir": null
+  },
+  "model": "bedrock:us.amazon.nova-pro-v1:0",
+  "llm_provider": "bedrock",
+  "prompt_versions": {
+    "constraint_agent": "constraint-v2.0",
+    "repair_agent": "repair-v2.0",
+    "review_agent": "review-v2.0",
+    "risk_explainer": "risk-explainer-v2.0",
+    "wave_explainer": "wave-explainer-v2.0",
+    "qa_agent": "qa-v2.0"
+  },
+  "catalog_version": "2026-11-08-v2",
+  "lifecycle_version": "2026-11-08-v1",
+  "graph_engine": "networkx-fallback",
+  "timings_ms": {
+    "discover": 12,
+    "build_graph": 3,
+    "size_and_price": 2,
+    "assess_risk": 1,
+    "plan_waves": 1,
+    "validate": 37,
+    "repair": 7848,
+    "reprice": 2,
+    "draft_review": 5671,
+    "human_review": 0,
+    "explain": 29439
+  },
+  "metrics": {
+    "servers": 50,
+    "wave_count": 11,
+    "dependency_edges": 38,
+    "cross_wave_edges": 14,
+    "utilization_pct": 92.4,
+    "waves_over_limit": 4,
+    "over_limit_unreported": 0,
+    "over_limit_approved": 4,
+    "dependency_violations": 0,
+    "undersized": 0,
+    "early_satisfied_pct": 100.0,
+    "early_mean_wave": 1.0,
+    "risk_completeness_pct": 100.0,
+    "cross_wave_edge_pct": 36.8,
+    "blocking_violations": 0,
+    "finops_current_monthly": 37533.0,
+    "finops_aws_monthly": 13067.63,
+    "finops_savings_pct": 65.2,
+    "risk_levels": {
+      "High": 34,
+      "Low": 13,
+      "Medium": 3
+    },
+    "repair_rounds": 1,
+    "repair_resizes": 5,
+    "repair_escalations": 0,
+    "repair_rejected_actions": 0,
+    "review_items": 7,
+    "review_items_drafted_by_llm": 7,
+    "explanations": {
+      "risk": {
+        "servers": 50,
+        "template_no_factors": 5,
+        "llm_first_pass_ok": 45,
+        "llm_retry_ok": 0,
+        "fallback_template": 0,
+        "verification_failures": 0,
+        "llm_batches": 3
+      },
+      "waves": {
+        "waves": 11,
+        "llm_first_pass_ok": 11,
+        "llm_retry_ok": 0,
+        "fallback_template": 0,
+        "verification_failures": 0
+      }
+    }
+  },
+  "agent_trace_summary": {
+    "llm_calls": 11,
+    "llm_errors": 0,
+    "tokens_in": 21790,
+    "tokens_out": 4570,
+    "llm_latency_ms": 40935,
+    "tool_calls": 13,
+    "tool_errors": 0,
+    "fallbacks": 0,
+    "by_agent": {
+      "repair_agent": {
+        "llm_calls": 5,
+        "llm_errors": 0,
+        "tokens_in": 10500,
+        "tokens_out": 623,
+        "llm_latency_ms": 7519,
+        "tool_calls": 13,
+        "tool_errors": 0
+      },
+      "review_agent": {
+        "llm_calls": 1,
+        "llm_errors": 0,
+        "tokens_in": 1288,
+        "tokens_out": 702,
+        "llm_latency_ms": 5435
+      },
+      "risk_explainer": {
+        "llm_calls": 3,
+        "llm_errors": 0,
+        "tokens_in": 6259,
+        "tokens_out": 2392,
+        "llm_latency_ms": 20030
+      },
+      "wave_explainer": {
+        "llm_calls": 2,
+        "llm_errors": 0,
+        "tokens_in": 3743,
+        "tokens_out": 853,
+        "llm_latency_ms": 7951
+      }
+    }
+  },
+  "files": {
+    "plan_csv": "runs\\bedrock-novapro-d1\\plan.csv",
+    "validation_report": "runs\\bedrock-novapro-d1\\validation_report.json",
+    "wave_summary": "runs\\bedrock-novapro-d1\\wave_summary.json",
+    "graph_summary": "runs\\bedrock-novapro-d1\\graph_summary.json",
+    "finops_summary": "runs\\bedrock-novapro-d1\\finops_summary.json",
+    "quality_report": "runs\\bedrock-novapro-d1\\quality_report.json",
+    "review_log": "runs\\bedrock-novapro-d1\\review_log.json",
+    "repair_log": "runs\\bedrock-novapro-d1\\repair_log.json",
+    "explanations_md": "runs\\bedrock-novapro-d1\\explanations.md",
+    "trace": "runs\\bedrock-novapro-d1\\trace.jsonl"
+  }
+}

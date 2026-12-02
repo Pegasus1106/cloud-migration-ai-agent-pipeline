@@ -1,0 +1,85 @@
+{
+  "wcc_count": 19,
+  "scc_count": 46,
+  "cycles": [
+    {
+      "scc_id": "SCC:SRV-040",
+      "members": [
+        "SRV-040",
+        "SRV-041",
+        "SRV-042"
+      ]
+    },
+    {
+      "scc_id": "SCC:SRV-010",
+      "members": [
+        "SRV-010",
+        "SRV-011"
+      ]
+    },
+    {
+      "scc_id": "SCC:SRV-012",
+      "members": [
+        "SRV-012",
+        "SRV-013"
+      ]
+    }
+  ],
+  "oversized_wccs": [
+    {
+      "wcc_id": "WCC:SRV-014",
+      "total_gb": 10800.0,
+      "servers": 6
+    },
+    {
+      "wcc_id": "WCC:SRV-020",
+      "total_gb": 4620.0,
+      "servers": 8
+    },
+    {
+      "wcc_id": "WCC:SRV-033",
+      "total_gb": 4740.0,
+      "servers": 5
+    },
+    {
+      "wcc_id": "WCC:SRV-038",
+      "total_gb": 46000.0,
+      "servers": 5
+    }
+  ],
+  "louvain_communities_in_oversized_wccs": 8,
+  "community_count": 23,
+  "engine": "networkx-fallback",
+  "inbound_summary": {
+    "servers_with_inbound": 25,
+    "top_inbound": [
+      {
+        "server_id": "SRV-040",
+        "hostname": "dw-master-01",
+        "inbound_degree": 4
+      },
+      {
+        "server_id": "SRV-003",
+        "hostname": "hr-db-01",
+        "inbound_degree": 2
+      },
+      {
+        "server_id": "SRV-016",
+        "hostname": "erp-app-01",
+        "inbound_degree": 2
+      },
+      {
+        "server_id": "SRV-017",
+        "hostname": "erp-app-02",
+        "inbound_degree": 2
+      },
+      {
+        "server_id": "SRV-018",
+        "hostname": "erp-db-primary",
+        "inbound_degree": 2
+      }
+    ],
+    "derived_inbound_edges": 38,
+    "outbound_edges": 38
+  }
+}

@@ -76,6 +76,16 @@ def _markdown(state: dict, sup) -> str:
              f"{v['metrics']['cross_wave_edges']} of {v['metrics']['dependency_edges']}",
              f"- Estimated monthly cost: ${f['total_current_monthly']:,.0f} today -> ${f['total_aws_monthly']:,.0f} on AWS "
              f"(compute only; {f['servers_with_license_not_included']} servers exclude OS/DB license cost)", ""]
+    tt = v["checks"].get("transfer_time")
+    if tt:
+        cap = f", at most {tt['daily_cap_gb']:,.0f} GB per day" if tt.get("daily_cap_gb") else ""
+        lines += ["## Transfer time", "",
+                  f"Link {tt['bandwidth_mbps']:,.0f} Mbps at {tt['efficiency']:.0%} efficiency "
+                  f"({tt['effective_gb_per_hour']:,.0f} GB/h{cap}); cutover window {tt['window_hours']:,.0f} h per wave.",
+                  "", "| Wave | GB | Hours | Fits window | Pre-seed GB |", "|---|---|---|---|---|"]
+        lines += [f"| {r['wave']} | {r['transfer_gb']:,.0f} | {r['hours']:,.1f} | {'yes' if r['fits_window'] else 'no'} "
+                  f"| {r['preseed_gb']:,.0f} |" for r in tt["waves"]]
+        lines.append("")
     waves = (state.get("explanations") or {}).get("waves") or {}
     if waves:
         lines += ["## Waves", ""]
@@ -117,6 +127,7 @@ def export_run(sup, state: dict) -> dict:
     files["wave_summary"] = _write(out / "wave_summary.json", {
         "max_transfer_gb": sup.cfg.max_transfer_gb, "wave_totals_gb": state["plan"]["wave_totals"],
         "infeasible_groups": state["plan"]["infeasible"], "pilot": state["plan"].get("pilot"),
+        "transfer_time": state["validation"]["checks"].get("transfer_time"),
         "waves": (state.get("explanations") or {}).get("waves", {})})
     files["graph_summary"] = _write(out / "graph_summary.json", state["graph_stats"])
     files["finops_summary"] = _write(out / "finops_summary.json", state["finops"])

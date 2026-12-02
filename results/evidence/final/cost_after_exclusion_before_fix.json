@@ -1,0 +1,61 @@
+{
+  "replayed_at": "2026-12-01T18:37:29",
+  "run_id": "D1-20261201-183727-910bd5",
+  "dataset": "D1",
+  "mode": "rule-only (no LLM)",
+  "config": {
+    "max_transfer_gb": 3000,
+    "target_cloud": "AWS",
+    "early_app_names": [
+      "CRM",
+      "Payment_Gateway"
+    ],
+    "honor_early_migration_flags": true,
+    "pilot_wave": true
+  },
+  "review_decisions": {
+    "VOLUME:SCC:SRV-040": {
+      "action": "approve_exception",
+      "comment": "replay: approve indivisible group"
+    },
+    "VOLUME:SCC:SRV-018": {
+      "action": "approve_exception",
+      "comment": "replay: approve indivisible group"
+    },
+    "VOLUME:SCC:SRV-019": {
+      "action": "approve_exception",
+      "comment": "replay: approve indivisible group"
+    },
+    "VOLUME:SCC:SRV-037": {
+      "action": "approve_exception",
+      "comment": "replay: approve indivisible group"
+    },
+    "DATA_GAP:SRV-014": {
+      "action": "exclude_server",
+      "comment": "replay: exclude incomplete record"
+    },
+    "DATA_GAP:SRV-031": {
+      "action": "exclude_server",
+      "comment": "replay: exclude incomplete record"
+    },
+    "DATA_GAP:SRV-032": {
+      "action": "exclude_server",
+      "comment": "replay: exclude incomplete record"
+    }
+  },
+  "excluded_servers": [
+    "SRV-014",
+    "SRV-031",
+    "SRV-032"
+  ],
+  "plan_status": "ready_for_approval",
+  "validation_passed": true,
+  "waves": 11,
+  "scheduled_servers": 47,
+  "summary_total_aws_monthly": 13067.63,
+  "active_rows_total_aws_monthly": 12763.95,
+  "excluded_rows_aws_monthly": 303.68,
+  "summary_total_current_monthly": 37533.0,
+  "active_rows_total_current_monthly": 36727.5,
+  "summary_minus_active_aws": 303.68
+}
