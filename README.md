@@ -15,6 +15,8 @@ every rule. People confirm the settings, decide the exceptions and approve the p
 | **Team** | Chaitanya Muzumdar, Dhruvik Chetankumar Asmani, Tejas Rajaram Uttare, Vraj Ashokbhai Chaudhari ([contributions](#6-team-contributions)) |
 | **Reports** | [Milestone 1](docs/CSE598_Cloud_Migration_Milestone_1_Report_Group_2.pdf), [Milestone 2](docs/CSE598_Cloud_Migration_Milestone_2_Report_Group_2.pdf), [Milestone 2 results](docs/MILESTONE2_RESULTS.md), [architecture notes](docs/ARCHITECTURE.md) |
 
+![CloMap, live on AWS](docs/images/demo-home.png)
+
 **Contents:** [1 Problem and stakeholder needs](#1-problem-stakeholder-needs-and-deliverables) ·
 [2 Agentic system](#2-the-agentic-system) · [3 Evaluation](#3-evaluation-and-results) ·
 [4 Failures and limitations](#4-failure-analysis-and-limitations) · [5 Reproducibility](#5-reproducibility) ·
@@ -85,7 +87,10 @@ chat ──► Constraint Agent ──► user confirms ──► Supervisor (La
           + "Ask the plan" Q&A agent (read-only Cypher, or read-only SQL without Neo4j)
 ```
 
-![P1 architecture](results/figures/architecture.png)
+![CloMap architecture](docs/images/architecture.png)
+
+*The final system. Editable source: [docs/architecture.drawio](docs/architecture.drawio); open it in draw.io
+(diagrams.net). The Milestone 2 workflow figure is [results/figures/architecture.png](results/figures/architecture.png).*
 
 **Input to output.** The input is a discovery CSV (a sample or an upload) and a plain-English request. The output is
 a validated plan (`plan.csv`), verified wave and risk explanations, a validation report, a cost summary, the review
@@ -146,10 +151,20 @@ Status: ready_for_approval | 11 waves | 0 dependency violations | 4 over-limit w
 Agents: 11 LLM calls, 13 tool calls (0 errors), 0 fallbacks, 26,360 tokens, 43.1 s
 ```
 
-The web app shows the same flow step by step: inventory, constraint chat, run and review, plan, dependency map,
-Ask the plan and audit trail.
+### Walkthrough: one run on the live site
 
-![CloMap plan view](results/screenshots/clomap/05_plan.png)
+The same request on the deployed site (2026-12-01, Amazon Nova Pro on Bedrock, D1). Click an image to see it full size.
+
+| | |
+|---|---|
+| ![Constraint chat](docs/images/demo-constraints.png) | ![Agents running](docs/images/demo-run.png) |
+| **1 · Describe the constraints.** The Constraint Agent turns the request into settings you can edit; nothing runs until you confirm. | **2 · The agents run.** The supervisor's progress: the deterministic steps, the validation gate, then the Repair Agent resizing 5 servers. |
+| ![Human review](docs/images/demo-review.png) | ![Migration plan](docs/images/demo-plan.png) |
+| **3 · You decide the exceptions.** Indivisible groups above 3,000 GB come to the reviewer. The drafter recommended rejecting them; the reviewer approved them, which is the manual approval the stakeholder asked for (see F7). | **4 · The plan.** 11 waves, every rule passed, early requests on time; red bars are approved exceptions. |
+| ![Wave explanations](docs/images/demo-waves.png) | ![Dependency map](docs/images/demo-map.png) |
+| **5 · Every wave explained.** Explanations are checked against the plan; cost and risk sit beside them. | **6 · Dependency map.** Columns are waves; orange links are dependencies split across waves. |
+| ![Ask the plan](docs/images/demo-ask.png) | ![Audit trail](docs/images/demo-audit.png) |
+| **7 · Ask the plan.** A read-only Cypher query on Neo4j and the rows behind the answer. | **8 · Audit trail.** 13 LLM calls, 14 tool calls, no fallbacks; every step is in `trace.jsonl`. |
 
 ---
 
@@ -286,7 +301,7 @@ pre-seed volumes rather than only a yes/no.
 | D1 with Amazon Nova Pro on Bedrock (2026-11-22) | Valid plan in 43.1 s; 11 LLM calls, 26,360 tokens, 0 fallbacks | [bedrock-novapro-d1/](results/evidence/final/bedrock-novapro-d1/) |
 | D1 with Amazon Nova 2 Lite on Bedrock (2026-11-22) | Same plan in 26.5 s; 16 LLM calls, 41,720 tokens, 0 fallbacks | [bedrock-nova2lite-d1/](results/evidence/final/bedrock-nova2lite-d1/) |
 | D1 with Claude Haiku 4.5 on Bedrock | Refused by Bedrock (failure F5) | [log](results/evidence/final/bedrock-claude-haiku-d1.log) |
-| Live site, browser end-to-end (2026-12-01, after the final deploy) | Inventory → chat → run → review → plan → map → ask → audit with no page or console errors; the same test passes locally on desktop and mobile | [screenshots](results/screenshots/clomap/), [scripts/e2e_ui.py](scripts/e2e_ui.py) |
+| Live site, browser end-to-end (2026-12-01, after the final deploy) | Inventory → chat → run → review → plan → map → ask → audit with no page or console errors; the same test passes locally on desktop and mobile | [walkthrough](#walkthrough-one-run-on-the-live-site), [screenshots](results/screenshots/clomap/), [scripts/e2e_ui.py](scripts/e2e_ui.py) |
 | Unit and API tests | 73 passed, including 8 for the transfer model and the cost totals | [tests/](tests/), [test_transfer_and_costs.py](tests/test_transfer_and_costs.py) |
 
 The team also ran D3_500 and further repeated trials locally; those outputs are not committed, so the tables above
@@ -369,6 +384,16 @@ rollout stopped, and the site returned HTTP 504 for a few minutes
 image, and the rollout waits for first boot to finish (`cloud-init status --wait`). The re-run updated in place
 ([log](results/evidence/final/deploy_2026-12-01_redeploy_fixed.log)); the URL and access code did not change.
 
+**F7. The Review drafter recommends rejecting exceptions the policy approves (partial success).** *Observed:* in the
+live and local runs of 2026-12-01, the Review drafter on Amazon Nova Pro recommended `reject_plan` for every
+indivisible over-limit group, including the 45 TB warehouse ([live](docs/images/demo-review.png),
+[local](results/screenshots/clomap/03_review.png)). Under the team's policy these groups are approved with a pre-seed
+plan, so the reviewer overrode each recommendation. *Suspected cause:* the drafter is told that a group exceeds the
+limit, but not the policy for indivisible groups or the transfer-time estimate, so it picks the most cautious action.
+*Why it is contained:* recommendations are advisory; code fixes the allowed actions and the reviewer decides.
+*Next step:* give the drafter the exception policy and the transfer-time estimate, and measure how often reviewers
+agree with it.
+
 ### Limitations
 
 - **Transfer time is a first-order model.** `Transfer_GB` (default: `Storage_GB`) stands in for migration traffic,
@@ -386,8 +411,9 @@ image, and the rollout waits for first boot to finish (`cloud-init status --wait
 
 More detail: [Limitations.md](Limitations.md).
 
-**Next steps:** add the F3 check; let the scheduler use transfer time when it packs waves, with a window calendar
-per wave; re-run the agent benchmarks on Bedrock models; persist runs; add regional and licence-aware pricing.
+**Next steps:** add the F3 check; give the Review drafter the exception policy (F7); let the scheduler use transfer
+time when it packs waves, with a window calendar per wave; re-run the agent benchmarks on Bedrock models; persist
+runs; add regional and licence-aware pricing.
 
 ---
 
@@ -497,6 +523,7 @@ $0.03).
 | [results/figures/](results/figures/) | Architecture and results figures |
 | [results/evidence/](results/evidence/) | Prototype failure evidence and the final-phase run records ([index](results/evidence/final/README.md)) |
 | [results/screenshots/clomap/](results/screenshots/clomap/) | Every step of the web app, desktop and mobile |
+| [docs/images/](docs/images/), [docs/architecture.drawio](docs/architecture.drawio) | The architecture diagram (PNG and draw.io source) and the walkthrough screenshots from the live site |
 
 ### External code, models and services
 
@@ -522,7 +549,7 @@ README calls them Stages 1 to 3, because "baseline" here means the evaluation ba
 | Stage | What it is | Lead | Commits |
 |---|---|---|---|
 | Stage 1 | First working P1 prototype and the B1 greedy baseline | Tejas | [d8ef245](https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline/commit/d8ef245a43cbdecc1a3c5e05d4a5012bb3068261), [8e22cf4](https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline/commit/8e22cf4d26dbf917ce76e7cca78fe14a83a7fef4) |
-| Stage 2 | The agentic backend the system still runs on, the Streamlit UI and the Milestone 2 evaluation; in the final phase, the cost-total fix and the transfer-time model | Vraj | [e68e8d1](https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline/commit/e68e8d189c4ea0a90d504046ecd7f5ee9b8c901c), and the cost and transfer-time commit in the final submission |
+| Stage 2 | The agentic backend the system still runs on, the Streamlit UI and the Milestone 2 evaluation; in the final phase, the cost-total fix and the transfer-time model | Vraj | [e68e8d1](https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline/commit/e68e8d189c4ea0a90d504046ecd7f5ee9b8c901c), and the cost and transfer-time changes in the final submission |
 | Stage 3 | Web app and UI, multi-provider LLM support, AWS deployment and bug fixes | Chaitanya | [aa7e93f](https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline/commit/aa7e93fe0087cb3ae3746c02eb390fa83187398c), [57827fb](https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline/commit/57827fbbb6f7a6b463be921839acdd584f790f79), `final-submission` |
 | Throughout | Architecture, synthetic data, stakeholder communication, reports | Dhruvik | [bed9c40](https://github.com/Pegasus1106/cloud-migration-ai-agent-pipeline/commit/bed9c40935ca7881d06db6cf842450a64bcc6817) and work pushed by teammates (below) |
 
@@ -631,7 +658,7 @@ reproduction; and the team's additional local evaluation runs.
 | `deploy/` | CloudFormation template, deploy and teardown scripts, server setup |
 | `results/` | Evaluation outputs, plans, figures, evidence, screenshots |
 | `poster/` | Final poster (`Group02_Poster.pdf`) and earlier versions with their build scripts |
-| `docs/` | Milestone reports, Milestone 2 results, architecture notes |
+| `docs/` | Milestone reports, Milestone 2 results, architecture notes, the architecture diagram (`architecture.drawio`) and README images (`images/`) |
 
 The Stage 1 prototype scripts (`*_agent.py`, `supervisor.py`, `graph_utils.py`) were replaced by `p1/`; they remain
 in git history at commit `d8ef245`.
